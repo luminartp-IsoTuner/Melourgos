@@ -23,8 +23,10 @@ button,input,select,textarea{font:inherit;color:inherit}button{cursor:pointer;to
 #view.pages{background:var(--pal);padding:12px}
 #view svg.pg{display:block;margin:0 auto;fill:currentColor}
 .pages svg.pg{background:#fff;color:#111;margin-bottom:12px!important;box-shadow:0 1px 6px #0004}
-.hit{fill:transparent}.hit.on{fill:var(--sel)}.caret{fill:var(--gold)}.warn{fill:var(--gold)}
+.mv{cursor:pointer}.mv,.mv *{touch-action:none}.mv.on{cursor:grab}.mv.on rect{stroke:var(--gold);stroke-width:.5;stroke-dasharray:1.6 1.2}.pages .hit.on{fill:#ffe9b8}
+.hit{fill:transparent}.hit.on{fill:var(--sel)}.hit.rng{fill:color-mix(in srgb,var(--sel) 60%,transparent)}.caret{fill:var(--gold)}.warn{fill:var(--gold)}
 #info{background:var(--pal);border-top:1px solid var(--line);display:flex;align-items:center;gap:6px;padding:5px 8px;overflow-x:auto;white-space:nowrap;font-size:14px;color:var(--mute);min-height:42px}
+#info>*{flex:none}#hint{background:var(--sel);border-top:1px solid var(--line);padding:7px 12px;font-size:15px;line-height:1.35;overflow-wrap:anywhere}
 #info b{color:var(--ink);font-weight:600}
 .chip{border:1px solid var(--line);background:var(--key);border-radius:16px;height:32px;padding:0 11px;font-size:14px;color:var(--ink);flex:none}
 #ly{background:var(--pal);display:flex;gap:5px;padding:0 8px 6px}
@@ -38,14 +40,16 @@ button,input,select,textarea{font:inherit;color:inherit}button{cursor:pointer;to
 #pal button{height:62px;border:1px solid var(--line);background:var(--key);border-radius:9px;padding:4px 3px 3px;display:flex;flex-direction:column;align-items:center;justify-content:space-between;overflow:hidden}
 #pal button:active{background:var(--sel)}#pal button[aria-pressed=true]{border-color:var(--gold);background:var(--sel)}
 #pal svg{height:34px;width:100%;fill:currentColor}.iso{font:26px/1.25 "GFS Didot",Georgia,serif}#pal small{font-size:12px;line-height:1.1;color:var(--mute);white-space:nowrap}
+.hs{grid-column:1/-1;display:flex;gap:5px;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:none}#pal .hs button{flex:0 0 68px}#pal .hs button[aria-label^="Αυτόματη"]{position:sticky;left:0;z-index:1;box-shadow:0 0 0 5px var(--pal)}
+#pal button.ph{grid-column:span 2}.chip.p{background:var(--por);color:var(--on);border-color:var(--por)}.colr{display:flex;align-items:center;justify-content:space-between;gap:10px}.b .colr input[type=color]{width:64px;min-height:42px;padding:4px;flex:none}.colr input:disabled{opacity:.3}
 #pal h3{grid-column:1/-1;margin:4px 0 0;font-size:13px;font-weight:600;color:var(--mute);align-self:end}
-body.lyr #tabs,body.lyr #pal,body.lyr #info,body.lyr #del,body.lyr #text{display:none}
+body.lyr #tabs,body.lyr #pal,body.lyr #info,body.lyr #hint,body.lyr #del,body.lyr #text{display:none}
 #nag{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:8px 12px;background:var(--sel);font-size:15px}#nag span{flex:1 1 100%}#nag .p{background:var(--por);color:var(--on);border-color:var(--por)}#nag .chip{height:38px;border-radius:19px}
 #strip,#lt{display:none;background:var(--pal)}body.lyr #strip{display:flex;gap:3px;padding:6px 6px 5px;border-top:1px solid var(--line);overflow-x:auto;scrollbar-width:none;overscroll-behavior-x:contain}body.lyr #lt{display:flex;gap:6px;overflow-x:auto;padding:0 8px calc(8px + env(safe-area-inset-bottom));scrollbar-width:none}
 #strip button{flex:0 0 var(--w);touch-action:pan-x;border:1px solid var(--line);background:var(--key);border-radius:9px;padding:3px 1px 4px;display:grid;justify-items:center;grid-template-rows:14px 50px 25px;overflow:hidden}
 #strip button.on{background:var(--sel);border:2px solid var(--gold);padding:2px 0 3px}#strip i{font:12px/14px system-ui,sans-serif;color:var(--mute)}#strip svg{height:50px;width:100%;fill:currentColor}
 #strip b{font:500 19px/25px "GFS Didot",Georgia,serif;white-space:nowrap}#strip b.h{color:var(--mute);font-weight:400}#strip button.m{flex-basis:calc(var(--w)*.7);border-color:transparent;background:none}
-#lt .chip{height:42px;border-radius:21px;padding:0 11px;font-size:15px;flex:1 0 auto}#text{background:var(--por)!important;color:var(--on);border-color:var(--por)!important;font-size:16px!important;font-weight:600}#lt .p{background:var(--por);color:var(--on);border-color:var(--por);font-weight:600}body.lyr #ly{padding-top:2px}
+#lt .chip{height:42px;border-radius:21px;padding:0 11px;font-size:15px;flex:1 0 auto}#text{background:var(--por)!important;color:var(--on);border-color:var(--por)!important;font-size:13.5px!important;line-height:1.15;font-weight:600}#lt .p{background:var(--por);color:var(--on);border-color:var(--por);font-weight:600}body.lyr #ly{padding-top:2px}
 #empty{position:absolute;inset:auto 0 24px;text-align:center;color:var(--mute);padding:0 24px;pointer-events:none}
 dialog{border:0;border-radius:16px;background:var(--bg);color:var(--ink);width:min(560px,94vw);max-height:88dvh;padding:0;overflow:auto}
 dialog::backdrop{background:#0009}
@@ -57,9 +61,11 @@ dialog header button{background:none;border:0;height:44px;padding:0 12px}
 .b textarea{min-height:130px;font:18px/1.5 "GFS Didot",Georgia,serif}
 .b input[type=range]{width:100%;height:34px;accent-color:var(--gold)}
 .b label.ck{display:flex;align-items:center;gap:10px;font-size:16px;color:var(--ink);min-height:40px}.ck input{width:22px;height:22px;accent-color:var(--gold)}
+.fld{display:grid;gap:4px;font-size:14px;color:var(--mute)}.amb{display:flex;align-items:center;gap:12px;color:var(--ink);font-size:16px;text-align:left;padding:6px 12px}.amb svg{height:34px;width:96px;flex:none;fill:currentColor}
+.amg{display:grid;grid-template-columns:1fr 1fr;gap:8px}.amg .btn{display:grid;justify-items:center;align-content:center;gap:4px;padding:9px 6px;min-height:84px}.amg svg{height:40px;width:100%;fill:currentColor}.amg small{font-size:13px;line-height:1.2}.amg [aria-pressed=true]{border-color:var(--gold);background:var(--sel)}
 .row{display:flex;gap:8px;flex-wrap:wrap}.btn{border:1px solid var(--line);background:var(--key);border-radius:10px;min-height:46px;padding:0 14px}.btn.p{background:var(--por);color:var(--on);border-color:var(--por);font-weight:600}
 .doc{display:flex;gap:6px;border-bottom:1px solid var(--line);padding:6px 0;align-items:center}.doc .o{flex:1;text-align:left;border:0;background:none;min-height:46px;overflow:hidden}.doc .o small{display:block;color:var(--mute)}.doc .o svg{pointer-events:none}.doc.on{background:var(--sel);border-radius:9px}.doc .o{padding:8px 6px}.chip[aria-pressed=true]{border-color:var(--gold);background:var(--sel)}
-#toast{position:fixed;left:50%;bottom:45%;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;max-width:86vw;opacity:0;pointer-events:none;transition:opacity .2s}#toast.on{opacity:1}
+#toast{position:fixed;left:50%;bottom:45%;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;width:max-content;max-width:86vw;text-align:center;z-index:5;opacity:0;pointer-events:none;transition:opacity .2s}#toast.on{opacity:1}
 @media(min-width:900px){#pal{grid-template-columns:repeat(auto-fill,minmax(82px,1fr));}#pal button{height:70px}#pal svg{height:40px}}
 </style>
 <style>@font-face{font-family:"GFS Didot";src:url(fonts/gfs-didot-greek-400-normal.woff2) format("woff2");unicode-range:U+0370-03FF;font-display:swap}@font-face{font-family:"GFS Didot";src:url(fonts/gfs-didot-greek-ext-400-normal.woff2) format("woff2");unicode-range:U+1F00-1FFF;font-display:swap}@font-face{font-family:"GFS Didot";src:url(fonts/gfs-didot-latin-400-normal.woff2) format("woff2");unicode-range:U+0000-00FF,U+2000-206F;font-display:swap}</style><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icons/favicon-64.png"><link rel="apple-touch-icon" href="icons/apple-touch-icon.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Μελουργός"><meta name="apple-mobile-web-app-status-bar-style" content="black"></head><body>
@@ -68,12 +74,13 @@ dialog header button{background:none;border:0;height:44px;padding:0 12px}
 <button id="look" aria-label="Εμφάνιση"><svg viewBox="0 0 24 24"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="3"/><circle cx="8" cy="17" r="3"/></svg></button><button id="pages" aria-label="Προβολή σελίδων" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M6 3h9l4 4v14H6zM15 3v4h4"/></svg></button><button id="pdf">PDF</button></div>
 <div id="nag" role="status" hidden></div>
 <div id="view" tabindex="0"></div>
+<div id="hint" role="status" hidden></div>
 <div id="info"></div>
-<div id="strip" role="listbox" aria-label="Φθόγγοι για λόγια"></div>
-<div id="ly"><button id="prev" aria-label="Προηγούμενο">‹</button><input id="syl" aria-label="Συλλαβή" placeholder="Συλλαβή" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="next"><button id="next" aria-label="Επόμενο">›</button><button id="text">Λόγια</button><button id="del" aria-label="Σβήσιμο">⌫</button></div>
+<div id="strip" role="listbox" aria-label="Φθόγγοι για ποιητικό κείμενο"></div>
+<div id="ly"><button id="prev" aria-label="Προηγούμενο">‹</button><input id="syl" aria-label="Συλλαβή" placeholder="Συλλαβή" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="next"><button id="next" aria-label="Επόμενο">›</button><button id="text">Ποιητικό<br>κείμενο</button><button id="del" aria-label="Σβήσιμο">⌫</button></div>
 <div id="lt"></div>
 <div id="tabs" role="tablist"></div><div id="pal"></div>
 <dialog id="dlg"><header><span id="dt"></span><button id="dx">Κλείσιμο</button></header><div class="b" id="db"></div></dialog>
 <div id="toast" role="status"></div>
-<script src="pwa.js"></script><script src="data.js"></script><script src="engine.js"></script><script src="import-map.js"></script><script src="import.js"></script><script src="ui.js"></script>
+<script src="pwa.js"></script><script src="data.js"></script><script src="engine.js"></script><script src="signs/typo.js"></script><script src="import-map.js"></script><script src="import.js"></script><script src="ui.js"></script>
 </body></html>
