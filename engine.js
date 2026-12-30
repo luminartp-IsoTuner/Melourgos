@@ -65,9 +65,9 @@ function timeline(doc){const m=modeOf(doc),out=[],W=walk(doc),HALF=SHARE.gorgonA
     if(e.k==='m'){if(e.f)st=W[i].st;return}if(e.k!=='n')return;
     const S=STEPS[e.g],L=S.length-1,two=/^oligon.+Kentimata$/.test(e.g),run=/unningElafron/.test(e.g),F=S.map(()=>null),hold=HOLD[e.o]||0,sh=SHARE[e.o];
     if(run)F[0]=HALF;if(hold&&L)F[0]=HALF;if(sh)F[e.o2?0:two||e.g==='oligonKentimata'||e.g==='oligonKentimataAbove'?L:0]=sh;if(e.o2&&SHARE[e.o2])F[L]=SHARE[e.o2];
-    const own=e.a?(/^diesis/.test(e.a)?1:-1)*(+e.a.slice(-1)||6):0,ext=(e.t?1:0)+(DOTS[e.d]||0)+hold+(e.s==='koronis'?1:0);
+    const hd=held(doc.items,i),own=e.a?(/^diesis/.test(e.a)?1:-1)*(+e.a.slice(-1)||6):0,ext=(e.t?1:0)+(DOTS[e.d]||0)+hold+(e.s==='koronis'?1:0);
     S.forEach((d,j)=>{M+=dist(p,p+d,st);p+=d;let alt=j===L?own:0;if(!alt&&!d){for(let k=out.length-1;k>=0;k--)if(!out[k].rest){if(out[k].p===p)alt=out[k].alt||0;break}}   // a sign holds while the note is repeated
-      push({i,j,p,alt,dg:st.g==='dia'&&!st.c?mod(p+(st.s||0),7)===6&&p+(st.s||0)<0?-1:mod(p+(st.s||0),7):-1,m:M+alt,br:j===L&&e.s==='stavros'?1:0},F[j],j===L?ext:0)});
+      push({i,j,p,alt,tie:j>0||hd,dg:st.g==='dia'&&!st.c?mod(p+(st.s||0),7)===6&&p+(st.s||0)<0?-1:mod(p+(st.s||0),7):-1,m:M+alt,br:j===L&&e.s==='stavros'?1:0},F[j],j===L?ext:0)});
     if(e.f){const at=/unningElafron$/.test(e.g)?p+1:p;st=afterFthora(e.f,at,st)}
     const is=isonAt(doc,i,W);for(let k=out.length-1;k>=0&&out[k].i===i;k--)out[k].iso=is.follow?null:is.notes.map(n=>M+dist(p,n,st))});
   if(doc.set?.zo??1)carry(out,mod(m.p,7));let t=0;for(const e of out){e.at=t;t+=e.dur}return out}
@@ -110,6 +110,9 @@ function splitHeld(s){const L=[...s],P=L.map(plain),V=i=>'αεηιουω'.includ
   if(bare&&/^(αι|ει|οι|υι|ου)$/.test(pair))return{first:L.slice(0,i+2).join(''),vow:P[i]+P[i+1],coda:L.slice(i+2).join('')};
   if(bare&&/^(αυ|ευ|ηυ)$/.test(pair)){const m=L[i+1].normalize('NFD').slice(1);return{first:L.slice(0,i).join('')+(L[i]+m).normalize('NFC'),vow:P[i],coda:'υ'+L.slice(i+2).join('')}}
   return{first:L.slice(0,i+1).join(''),vow:P[i],coda:L.slice(i+1).join('')}}
+/** does note i go on with the vowel of the syllable before it? «Θε ε», «ο ο», or a note without a syllable of its own */
+function held(I,i){const e=I[i];if(!e||e.k!=='n')return false;let v=null;for(let j=i-1;j>=0;j--){const q=I[j];if(q.k==='am'||(q.k==='br'&&q.p)||(q.k==='rest'&&q.id!=='breath'&&q.id!=='stavros'))return false;if(q.k==='n'&&q.ly){v=splitHeld(q.ly)?.vow;break}}
+  if(!v)return false;if(!e.ly)return true;const t=plain(e.ly);return t.startsWith(v)&&!(/^(αι|ει|οι|υι|ου)/.test(t)&&v.length===1)}
 /** what is printed under every item */
 // no accents or breathings under the signs: the melody carries the stress. Only the diaeresis stays
 const bareText=s=>s.normalize('NFD').replace(/[\u0300-\u0307\u0309-\u036f]/g,'').normalize('NFC');
@@ -162,6 +165,10 @@ function buildMartyria(p,sg,f){const parts=[],sky=new Sky,put=(id,x,y)=>{parts.p
 function buildOther(id){const g=NEUMES[id];return{parts:[{id,x:0,y:0,r:'z'}],x0:0,x1:g[0],top:g[1],bot:g[2],c:g[0]/2}}
 
 function buildTempo(id){const g=NEUMES[id],k=1,y=-g[2]*k+40;return{parts:[{id,x:0,y,r:'z',k}],x0:0,x1:g[0]*k,top:y+g[1]*k,bot:y+g[2]*k,c:g[0]*k/2}}
+/** lowest ink of a neume without the quality sign that ties it to the next; only over a..b when given */
+const footOf=(b,a=-1e9,z=1e9)=>b.parts.reduce((m,p)=>{const g=NEUMES[p.id];return p.r==='x'&&(p.id==='heteron'||p.id==='omalon')||p.r==='v'||p.x>z||p.x+g[0]<a?m:Math.max(m,p.y+g[2])},-1e9);
+/** the ομαλόν stands under the middle of its sign, or ahead, where two signs of one syllable meet */
+const ahead=(I,i)=>{const e=I[i];if(e.x!=='omalon')return false;if(e.xp)return e.xp==='n';let j=i+1;while(j<I.length&&I[j].k!=='n'){if(I[j].k!=='m')return false;j++}return j===i+1&&held(I,j)};
 /* ---------- page layout: everything in mm, the same for screen and PDF ---------- */
 const PAPER={A4:[210,297,16],A5:[148,210,11]};
 const DEF={size:100,lyr:100,gap:100,line:100,bold:0,slant:0,paper:'A4',cont:1,tones:0,hints:1,tit:100,inz:100,ft:'didot',fl:'didot',ini:'',orn:'',sg:'typo',pn:'',pn0:1,neat:0,zo:1,hd:'',ch:'',cm:'',cf:'',ci:'',cx:'',co:'',ca:''};
@@ -208,6 +215,7 @@ function breakLines(U,IW,GAP){const n=U.length,best=[0],from=[0],W=U.map(u=>u.q.
       let c=last?(r<0?(r/.42)**2*4:room>IW*.62&&i?2.5:0):r<0?(r/.42)**2*2.2:r*r*1.6+(r>1.6?(r-1.6)*8:0);
       if(!last&&!g&&room>IW*.08)c+=60;
       if(!last){const stop=k=>k>=0&&k<n&&afterStop(U[k].q[U[k].q.length-1]),b=U[j].q[0];if(stop(j-1))c-=1.3;else c+=(stop(j)?1.6:stop(j+1)?.7:0)+(stop(j-2)?1:0);   // a line ends with its phrase, and leaves no single sign of it behind
+        const z=U[j-1].q.filter(q=>q.e.k==='n').pop()?.e;if(z&&(z.x==='heteron'||(z.x==='omalon'&&z.xp!=='c')||z.y))c+=7;   // what ties two signs is not cut in two
         if(b.e.k==='n'&&!b.e.ly)c+=.7}
       c+=.15+best[i];if(c<best[j]){best[j]=c;from[j]=i}}}
   const out=[];for(let j=n;j>0;j=from[j])out.unshift(U.slice(from[j],j));return out}
@@ -243,16 +251,20 @@ function layout(doc,opt={}){
   else for(const u of units){if(u.q[0].am){flush(true);lines.push({c:[],end:true,am:u.q[0]});continue}if(u.br){cur.push(u.q[0]);flush(true);continue}const cp=u.q.find(q=>q.cap);if(cp){if(cur.length)flush(true);cw=cp.cap.w}const w=u.q.reduce((s,q)=>s+q.w,0)+GAP*(u.q.length-1);if(cur.length&&cw+GAP+w>IW)flush(false);cw+=(cur.length?GAP:0)+w;cur.push(...u.q)}
   flush(true);
   for(const L of lines){if(L.am){const e=L.am.e;opening(e.id,L.am.i,e.fx||0,e.fy||0);continue}const c=L.c.filter(q=>!q.br),par=L.c.some(q=>q.br&&q.e.p);if(!c.length){y+=6;continue}
-    let top=-120,bot=70;for(const q of c){const y0=q.e.y,y1=c[c.indexOf(q)-1]?.e.y;top=Math.min(top,q.b.top-(y0===1?130:0),y1===1?q.b.top-130:0);bot=Math.max(bot,q.b.bot+(y0===2||y1===2?135:0))}
+    let top=-120,bot=70;for(const q of c){const y0=q.e.y,y1=c[c.indexOf(q)-1]?.e.y;top=Math.min(top,q.b.top-(y0===1?130:0),y1===1?q.b.top-130:0);bot=Math.max(bot,q.b.bot+(y0===2||y1===2?135:0));
+      const pq=c[c.indexOf(q)-1];if(pq&&q.e.k==='n'&&pq.e.k==='n'&&(pq.e.x==='heteron'||ahead(doc.items,pq.i))){const g=NEUMES[pq.e.x];bot=Math.max(bot,Math.max(footOf(q.b),footOf(pq.b))+34+g[2]-g[1])}}
     const ly=bot*K+Z*.98,hasL=c.some(q=>q.lw||q.cap),cap=c.find(q=>q.cap)?.cap,dn=hasL?ly+Z*.3+(cap?.fr?1.2:0):bot*K,up=Math.max(-top*K,cap?cap.h-ly-(cap.fr?1.2:0):0),h=up+dn,CW=cap?cap.w:0;
     if(paged&&y+h>ph-mg&&pg.ops.length){pg={w:W,h:ph,ops:[]};pages.push(pg);y=mg}(pg.rows??=[]).push(pg.ops.length);
     const y0=y+up,nat=CW+c.reduce((s,q)=>s+q.w,0),gaps=c.length-1,wt=c.map((q,i)=>i?S.neat?spaceOf(q,c[i-1]):1:0),sumW=S.neat?wt.reduce((a,b)=>a+b,0):gaps;let g=GAP;const full=(IW-nat)/Math.max(1,sumW);if(gaps&&(!L.end||full<GAP*1.25))g=full;
     let x=mg+(L.end&&g===GAP&&!lines.some(z=>!z.end)?Math.max(0,(IW-nat-GAP*sumW)/2):0);const LY=y0+ly;if(cap){op({t:'x',s:cap.c,x:x+cap.dx,y:LY+(cap.fr?1.2:0)-cap.dy,z:cap.z,ft:S.ini,c:CC('ca')});x+=CW}
     for(const q of c){const ox=x+q.l-q.b.c*K;q.x=x;op({t:'h',i:q.i,x:x-g*.5,y:y0-up-1,w:q.w+g,h:h+2});
       q.cx=x+q.l;
-      for(const p of q.b.parts){const o={t:'g',id:p.id,x:ox+p.x*K,y:y0+p.y*K,k:K*(p.k||1),i:q.i,yb:p.y*K,r:p.r,c:q.e.k==='m'?CC('cm'):q.e.k==='tp'?CC('ch'):CC(CROLE[p.r])};op(o);if(p.id==='heteron')q.het=o}
+      for(const p of q.b.parts){const o={t:'g',id:p.id,x:ox+p.x*K,y:y0+p.y*K,k:K*(p.k||1),i:q.i,yb:p.y*K,r:p.r,c:q.e.k==='m'?CC('cm'):q.e.k==='tp'?CC('ch'):CC(CROLE[p.r])};op(o);if(p.id==='heteron')q.het=o;if(p.id==='omalon')q.oma=o}
       if(q.e.k==='n'){const pv=c[c.indexOf(q)-1]&&c.slice(0,c.indexOf(q)).reverse().find(z=>z.e.k==='n');
-        if(pv?.het){const w=NEUMES.heteron[0]*K,a=pv.cx-(pv.b.x1-pv.b.x0)*K*.25,d=q.cx+1-a;if(d>w*.7&&d<w*2.6){pv.het.x=a;pv.het.sx=d/w}}
+        if(pv?.het){const w=NEUMES.heteron[0]*K,a=pv.cx-(pv.b.x1-pv.b.x0)*K*.25,d=q.cx+1-a;if(d>w*.7&&d<w*2.6){pv.het.x=a;pv.het.sx=d/w;
+          // it passes under everything that hangs from the second sign
+          const low=Math.max(footOf(q.b,-1e9,q.b.c+60),footOf(pv.b)),y=y0+(low+34-NEUMES.heteron[1])*K;if(y>pv.het.y){pv.het.y=y;pv.het.yb=y-y0}}}
+        if(pv?.oma&&c.indexOf(pv)===c.indexOf(q)-1&&ahead(doc.items,pv.i)){const g=NEUMES.omalon,e1=pv.cx+(pv.b.x1-pv.b.c)*K,s2=q.cx-(q.b.c-q.b.x0)*K,y=y0+(Math.max(footOf(pv.b),footOf(q.b))+24-g[1])*K;pv.oma.x=(e1+s2)/2-g[0]*K*.52;pv.oma.y=y;pv.oma.yb=y-y0}
         if(pv?.e.y){const lo=pv.e.y===2,id=lo?'yfenBelow':'yfenAbove',g=NEUMES[id],w=g[0]*K,d=q.cx-pv.cx,ty=lo?Math.max(pv.b.bot,q.b.bot)+24-g[1]:Math.min(pv.b.top,q.b.top)-24-g[2];op({t:'g',id,x:pv.cx,y:y0+ty*K,k:K,sx:d/w,i:pv.i,yb:0,r:'m'})}}
       if(q.b.iso){const z=235*K,w=textW(q.b.iso.s,z);op({t:'x',s:q.b.iso.s,x:x+q.l-w/2+(q.b.iso.x||0)*K,y:y0+q.b.iso.y*K,z,i:q.i,b:1,c:CC('ci')})}
       if(q.b.foot){const z=235*K,w=textW(q.b.foot.s,z);op({t:'x',s:q.b.foot.s,x:x+q.l-w/2-(q.b.iso?w*1.7:0),y:y0+q.b.foot.y*K,z,i:q.i,b:1,c:CC('cm')})}
