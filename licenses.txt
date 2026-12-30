@@ -437,5 +437,8 @@ Copyright (C) 2006-2018 Bogusław Jackowski, Janusz M. Nowacki. GUST Font Licens
 ==== Alexander ====
 George Douros, Unicode Fonts for Ancient Scripts. Free for any use; may be opened, edited, modified, regenerated, packaged and redistributed.
 
+==== Διάκοσμος ====
+Τα παγώνια, τα πουλιά, τα κλήματα, ο πλοχμός και τα ανθέμια σχεδιάστηκαν για αυτή την εφαρμογή. Ορισμένα κοσμήματα προέρχονται από το pgfornament (Alain Matthes, σχέδια Vectorian), LaTeX Project Public License 1.3, και μετατράπηκαν σε άλλη μορφή.
+
 ==== pdf.js ====
 Apache License 2.0, Mozilla Foundation. https://github.com/mozilla/pdf.js
