@@ -40,6 +40,7 @@ button,input,select,textarea{font:inherit;color:inherit}button{cursor:pointer;to
 #pal svg{height:34px;width:100%;fill:currentColor}.iso{font:26px/1.25 "GFS Didot",Georgia,serif}#pal small{font-size:12px;line-height:1.1;color:var(--mute);white-space:nowrap}
 #pal h3{grid-column:1/-1;margin:4px 0 0;font-size:13px;font-weight:600;color:var(--mute);align-self:end}
 body.lyr #tabs,body.lyr #pal,body.lyr #info,body.lyr #del,body.lyr #text{display:none}
+#nag{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:8px 12px;background:var(--sel);font-size:15px}#nag span{flex:1 1 100%}#nag .p{background:var(--por);color:var(--on);border-color:var(--por)}#nag .chip{height:38px;border-radius:19px}
 #strip,#lt{display:none;background:var(--pal)}body.lyr #strip{display:flex;gap:3px;padding:6px 6px 5px;border-top:1px solid var(--line);overflow-x:auto;scrollbar-width:none;overscroll-behavior-x:contain}body.lyr #lt{display:flex;gap:6px;overflow-x:auto;padding:0 8px calc(8px + env(safe-area-inset-bottom));scrollbar-width:none}
 #strip button{flex:0 0 var(--w);touch-action:pan-x;border:1px solid var(--line);background:var(--key);border-radius:9px;padding:3px 1px 4px;display:grid;justify-items:center;grid-template-rows:14px 50px 25px;overflow:hidden}
 #strip button.on{background:var(--sel);border:2px solid var(--gold);padding:2px 0 3px}#strip i{font:12px/14px system-ui,sans-serif;color:var(--mute)}#strip svg{height:50px;width:100%;fill:currentColor}
@@ -65,6 +66,7 @@ dialog header button{background:none;border:0;height:44px;padding:0 12px}
 <div id="bar"><button id="docs" aria-label="Οι παρτιτούρες μου"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button><button id="name">…</button>
 <button id="undo" aria-label="Αναίρεση"><svg viewBox="0 0 24 24"><path d="M8 5 3 10l5 5M3 10h11a6 6 0 0 1 0 12h-3"/></svg></button><button id="redo" aria-label="Επανάληψη"><svg viewBox="0 0 24 24"><path d="m16 5 5 5-5 5M21 10H10a6 6 0 0 0 0 12h3"/></svg></button>
 <button id="look" aria-label="Εμφάνιση"><svg viewBox="0 0 24 24"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="3"/><circle cx="8" cy="17" r="3"/></svg></button><button id="pages" aria-label="Προβολή σελίδων" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M6 3h9l4 4v14H6zM15 3v4h4"/></svg></button><button id="pdf">PDF</button></div>
+<div id="nag" role="status" hidden></div>
 <div id="view" tabindex="0"></div>
 <div id="info"></div>
 <div id="strip" role="listbox" aria-label="Φθόγγοι για λόγια"></div>
