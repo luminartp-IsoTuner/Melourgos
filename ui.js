@@ -46,8 +46,8 @@ const busy=new Map;async function push(id){if(!cloud||busy.get(id)){if(cloud)bus
     if(ch){const cur=lib.docs[lib.cur];if(cur?.sample){const o=Object.values(lib.docs).filter(x=>!x.sample).sort((a,b)=>b.at-a.at)[0];if(o){delete lib.docs[cur.id];ls.set(lib);open(o.id);return}}
       ls.set(lib);if(curCh){D=lib.docs[lib.cur];sel=Math.min(sel,D.items.length-1);undo=[];redo=[];draw()}}},()=>{})}catch{}})();
 /* ---------- editing ---------- */
-function edit(f){const b=JSON.stringify({...D,at:0}),s=sel;f();if(JSON.stringify({...D,at:0})===b){draw();return}undo.push([b,s]);if(undo.length>200)undo.shift();redo=[];persist();draw()}
-function step(from,to){if(!from.length)return;to.push([JSON.stringify({...D,at:0}),sel]);const[j,s]=from.pop();D=lib.docs[D.id]=JSON.parse(j);sel=Math.min(s,D.items.length-1);persist();draw();palette()}
+let tagNow='';function edit(f,tag=''){const b=JSON.stringify({...D,at:0}),s=sel;f();if(JSON.stringify({...D,at:0})===b){draw();return}if(!tag||tag!==tagNow||!undo.length)undo.push([b,s]);tagNow=tag;if(undo.length>200)undo.shift();redo=[];persist();draw()}
+function step(from,to){if(!from.length)return;tagNow='';$('syl').dataset.i='';to.push([JSON.stringify({...D,at:0}),sel]);const[j,s]=from.pop();D=lib.docs[D.id]=JSON.parse(j);sel=Math.min(s,D.items.length-1);persist();draw();palette()}
 const cur=()=>D.items[sel];
 function insert(it){edit(()=>{D.items.splice(sel+1,0,it);sel++})}
 function target(){let i=sel;while(i>=0&&D.items[i].k!=='n')i--;return i}
@@ -60,7 +60,24 @@ function tapSign(id,kind){
 function tapQuantity(g){if(repl&&cur()?.k==='n'){edit(()=>{cur().g=g});setRepl(false)}else insert({k:'n',g})}
 let repl=false;const setRepl=v=>{repl=v;info()};
 function move(d,skip){let i=sel;do i+=d;while(skip&&i>=0&&i<D.items.length&&(D.items[i].k!=='n'||NOLY(D.items[i])));if(i<-1||i>=D.items.length){if(skip)return false;i=Math.max(-1,Math.min(i,D.items.length-1))}sel=i;draw();return true}
-function setLy(v){const e=cur();if(e?.k!=='n')return;edit(()=>{if(v)e.ly=v;else delete e.ly})}
+function setLy(v){const e=cur();if(e?.k!=='n')return;edit(()=>{if(v)e.ly=v;else delete e.ly},'ly'+sel)}
+/* ---------- lyrics: a strip of six notes, the one being written lit up ---------- */
+let lyr=false;const isN=e=>e?.k==='n',slots=()=>D.items.map((e,i)=>i).filter(i=>isN(D.items[i])&&(!NOLY(D.items[i])||D.items[i].ly||i===sel));
+function lyrOn(at){if(!D.items.some(isN)){toast('Γράψε πρώτα μερικά σημάδια');return}
+  if(at!=null)sel=at;else if(!isN(cur())||(sel===D.items.length-1&&!cur().ly)||NOLY(cur())){const S=slots().filter(i=>!NOLY(D.items[i]));let last=-1;for(const i of S)if(D.items[i].ly)last=i;sel=S.find(i=>i>last)??S[0]??D.items.findIndex(isN)}
+  lyr=true;document.body.classList.add('lyr');draw();toSyl()}
+function lyrOff(){lyr=false;document.body.classList.remove('lyr');$('syl').blur();draw();palette()}
+function toSyl(){const y=$('syl');y.value=cur()?.ly||'';y.dataset.i=sel;y.focus({preventScroll:true});y.select()}
+/** move all syllables from here on by one note: d=1 leaves this note empty, d=-1 drops the syllable of this note */
+function shift(d,join){const S=slots(),k=S.indexOf(sel);if(k<0)return;const T=S.map(i=>D.items[i].ly||'');
+  if(d>0){if(T[T.length-1]){toast('Δεν υπάρχει ελεύθερος φθόγγος στο τέλος');return}T.splice(k,0,'');T.pop()}
+  else{if(join){let p=k-1;while(p>=0&&!T[p])p--;if(p<0||!T[k]){toast(T[k]?'Δεν υπάρχει προηγούμενη συλλαβή':'Ο φθόγγος δεν έχει δική του συλλαβή');return}T[p]+=T[k]}T.splice(k,1);T.push('')}
+  edit(()=>S.forEach((i,j)=>{if(T[j])D.items[i].ly=T[j];else delete D.items[i].ly}));toSyl()}
+function strip(){const B=$('strip');if(!lyr)return;const I=D.items,N=I.map((e,i)=>i).filter(i=>isN(I[i])||I[i].k==='m'),st=walk(D),LY=lyrics(D),n=Math.max(6,Math.min(12,Math.floor(B.clientWidth/74))),at=N.indexOf(sel),from=Math.max(0,at-24),W=N.slice(from,at+25);B.style.setProperty('--w',(B.clientWidth-12-3*(n-1))/n+'px');
+  B.replaceChildren(...W.map(i=>{const e=I[i],m=e.k==='m',b=m?buildMartyria(e.p??st[i].p,e.s||signAt(e.p??st[i].p,st[i].st),e.f):buildNeume(e,I.slice(i+1).find(isN)),w=Math.max(b.x1-b.x0,m?300:620),cx=(b.x0+b.x1)/2,top=Math.min(b.top,-260),bot=Math.max(b.bot,180),v=svg('svg',{viewBox:`${cx-w/2-20} ${top-10} ${w+40} ${bot-top+20}`,'aria-hidden':'true'});
+    for(const p of b.parts)v.append(svg('path',{d:NEUMES[p.id][3],'fill-rule':'evenodd',transform:`translate(${p.x} ${p.y})`}));
+    if(m){const q=el('button',{className:'m',tabIndex:-1,disabled:true},el('i'),v,el('b'));return q}
+    const own=!!e.ly,q=el('button',{className:i===sel?'on':'',onclick:()=>{sel=i;draw();toSyl()}},el('i',{textContent:noteName(st[i].p)}),v,el('b',{className:own?'':'h',textContent:LY[i]||(NOLY(e)?'':'–')}));q.setAttribute('role','option');q.setAttribute('aria-selected',i===sel);q.setAttribute('aria-label',noteName(st[i].p)+', '+(e.ly||'χωρίς συλλαβή'));return q}));const o=B.querySelector('.on');if(o)B.scrollLeft=o.offsetLeft-B.offsetLeft-6-2*(o.offsetWidth+3)}
 /* ---------- drawing ---------- */
 const defs=svg('svg',{width:0,height:0,style:'position:absolute','aria-hidden':'true'}),have=new Set;document.body.append(defs);
 function sym(k,d){if(!have.has(k)){have.add(k);const p=svg('path',{id:k,d,'fill-rule':'evenodd'});defs.append(p)}return'#'+k}
@@ -119,7 +136,7 @@ function draw(){if(!D)return;const hd=D.set?.sg||'';if(hd&&HANDS[hd]&&!HANDS[hd]
   const top=v.scrollTop;if(paged){const L=layout(D),px=Math.min(4,(v.clientWidth-24)/L.pages[0].w);v.replaceChildren(...L.pages.map(p=>paint(L,p,px)))}
   else{const L=layout(D,{width:v.clientWidth/zoom});v.replaceChildren(paint(L,L.pages[0],zoom,true));if(!D.items.length)v.append(el('p',{id:'empty',textContent:'Άγγιξε ένα σημάδι στην παλέτα για να αρχίσεις.'}))}
   v.scrollTop=top;const on=v.querySelector('.on');if(on){const a=on.getBoundingClientRect(),b=v.getBoundingClientRect();if(a.top<b.top+8||a.bottom>b.bottom-8)v.scrollTop+=a.top-b.top-b.height*.4}
-  droneSet();info();if('mi'.includes(TABS[tab][1]))palette();else marks()}
+  droneSet();info();strip();if('mi'.includes(TABS[tab][1]))palette();else marks()}
 function info(){const e=cur(),I=$('info'),syl=$('syl'),st=walk(D);I.replaceChildren();const isN=e?.k==='n';syl.disabled=!isN;if(document.activeElement!==syl||syl.dataset.i!==String(sel))syl.value=isN&&e.ly||'';syl.dataset.i=sel;syl.placeholder=isN&&!e.ly&&lyrics(D)[sel]||'Συλλαβή';
   if(!e){I.append(D.items.length?'Αρχή κειμένου':'Κενή παρτιτούρα');return}
   if(isN){I.append(el('b',{textContent:noteName(st[sel].p)}));const h=(D.set?.hints??1)&&hint(D.items,sel);
@@ -162,15 +179,20 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden&&drone){dro
 TABS.forEach((T,i)=>$('tabs').append(el('button',{role:'tab',textContent:T[0],onclick:()=>{tab=i;[...$('tabs').children].forEach((b,j)=>b.setAttribute('aria-selected',j===i));palette()}})));$('tabs').children[0].setAttribute('aria-selected',true);
 let tT;function toast(s){$('toast').textContent=s;$('toast').classList.add('on');clearTimeout(tT);tT=setTimeout(()=>$('toast').classList.remove('on'),2600)}
 /* ---------- events ---------- */
-$('view').onclick=e=>{if(paged)return;const r=e.target.closest?.('[data-i]');setRepl(false);if(r){sel=+r.dataset.i;draw()}else if(e.target.closest('svg')&&D.items.length){const y=e.offsetY/zoom,L=[...$('view').querySelectorAll('[data-i]')],f=L[0];if(f&&y<+f.getAttribute('y')){sel=-1;draw()}}};
+$('view').onclick=e=>{if(paged)return;const r=e.target.closest?.('[data-i]');setRepl(false);if(r){sel=+r.dataset.i;draw();if(lyr&&isN(cur()))toSyl()}else if(e.target.closest('svg')&&D.items.length){const y=e.offsetY/zoom,L=[...$('view').querySelectorAll('[data-i]')],f=L[0];if(f&&y<+f.getAttribute('y')){sel=-1;draw()}}};
 $('undo').onclick=()=>step(undo,redo);$('redo').onclick=()=>step(redo,undo);
-$('prev').onclick=()=>move(-1);$('next').onclick=()=>move(1);
+$('prev').onclick=()=>{if(lyr){if(move(-1,true))toSyl()}else move(-1)};$('next').onclick=()=>{if(lyr){if(move(1,true))toSyl();else toast('Τέλος σημαδιών')}else move(1)};
 $('del').onclick=()=>{if(sel>=0)edit(()=>{D.items.splice(sel,1);sel--})};
-const syl=$('syl');syl.onfocus=()=>document.body.classList.add('typing');syl.onblur=()=>{document.body.classList.remove('typing');draw()};
-syl.oninput=()=>{const v=syl.value,m=v.match(/^(.*?)[\s\-]+(.*)$/);if(m){setLy(m[1]);if(move(1,true)){syl.value=m[2]||cur().ly||'';if(m[2])setLy(m[2]);else syl.select()}else{syl.value=cur()?.ly||'';toast('Τέλος σημαδιών')}}else setLy(v)};
-syl.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();if(move(1,true)){syl.value=cur().ly||'';syl.select()}else syl.blur()}else if(e.key==='Backspace'&&!syl.value){e.preventDefault();if(move(-1,true))syl.value=cur().ly||''}};
+const syl=$('syl');syl.onfocus=()=>{if(!lyr){lyr=true;document.body.classList.add('lyr');draw()}};
+// a space, a dash or Enter goes to the next note; on an untouched syllable it only moves on
+syl.oninput=()=>{const v=syl.value;if(/^[\s\-]+$/.test(v)){if(move(1,true))toSyl();else{syl.value=cur()?.ly||'';toast('Τέλος σημαδιών')}return}
+  const m=v.match(/^\s*([^\s\-]+)[\s\-]+(.*)$/);if(m){setLy(m[1]);if(move(1,true)){toSyl();if(m[2]){syl.value=m[2];setLy(m[2]);syl.setSelectionRange(m[2].length,m[2].length)}}else{syl.value=cur()?.ly||'';toast('Τέλος σημαδιών')}}else setLy(v.trim())};
+syl.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();if(move(1,true))toSyl();else toast('Τέλος σημαδιών')}else if(e.key==='Backspace'&&!syl.value){e.preventDefault();if(move(-1,true))toSyl()}else if(e.key==='Escape')lyrOff()};
+$('lt').append(...[['Τέλος',lyrOff,'p'],['Κενό →',()=>shift(1),'','Κενό εδώ, οι επόμενες συλλαβές πάνε έναν φθόγγο δεξιά'],['← Σβήσε',()=>shift(-1),'','Σβήσε αυτή τη συλλαβή, οι επόμενες έρχονται έναν φθόγγο αριστερά'],['Ένωσε',()=>shift(-1,true),'','Ένωσε με την προηγούμενη συλλαβή'],['Κείμενο',()=>allText(),'','Όλο το κείμενο μαζί']].map(([t,f,c,a])=>el('button',{className:'chip '+(c||''),textContent:t,ariaLabel:a||t,onclick:f})));
+// these buttons keep the keyboard open
+for(const k of['strip','lt','prev','next','undo','redo'])$(k).addEventListener('pointerdown',e=>{if(document.activeElement===syl)e.preventDefault()});for(const k of['strip','lt'])$(k).addEventListener('mousedown',e=>e.preventDefault());
 document.addEventListener('keydown',e=>{if(/INPUT|TEXTAREA|SELECT/.test(e.target.tagName)||$('dlg').open)return;const c=e.ctrlKey||e.metaKey;if(c&&e.key==='z'){e.preventDefault();e.shiftKey?step(redo,undo):step(undo,redo)}else if(e.key==='ArrowLeft')move(-1);else if(e.key==='ArrowRight')move(1);else if(e.key==='Backspace'||e.key==='Delete'){e.preventDefault();$('del').click()}});
-$('pages').onclick=()=>{paged=!paged;$('pages').setAttribute('aria-pressed',paged);for(const i of['info','ly','tabs','pal'])$(i).hidden=paged;draw();$('view').scrollTop=0};
+$('pages').onclick=()=>{if(lyr)lyrOff();paged=!paged;$('pages').setAttribute('aria-pressed',paged);for(const i of['info','ly','tabs','pal'])$(i).hidden=paged;draw();$('view').scrollTop=0};
 /* ---------- dialogs ---------- */
 const dlg=$('dlg');function dialog(t,...c){$('dt').textContent=t;$('db').replaceChildren(...c.filter(x=>x!=null));if(!dlg.open)dlg.showModal();dlg.scrollTop=0}
 $('dx').onclick=()=>dlg.close();dlg.onclick=e=>{if(e.target===dlg)dlg.close()};
@@ -181,8 +203,9 @@ $('look').onclick=()=>{const rng=(l,k,a,b,st=1)=>{const o=el('span',{textContent
   const z=el('input',{type:'range',min:2.4,max:8,step:.1,value:zoom});z.oninput=()=>{zoom=+z.value;lib.zoom=zoom;ls.set(lib);draw()};
   const pa=el('select',{},...['A4','A5'].map(x=>el('option',{textContent:x,selected:(D.set?.paper||'A4')===x})));pa.onchange=()=>edit(()=>{(D.set??={}).paper=pa.value});
   dialog('Εμφάνιση',field('Μεγέθυνση στην οθόνη (δεν αλλάζει το PDF)',z),rng('Μέγεθος σημαδιών','size',60,160),rng('Πάχος σημαδιών','bold',0,24),rng('Κλίση σημαδιών','slant',-12,20),rng('Μέγεθος λόγων','lyr',70,160),rng('Απόσταση σημαδιών','gap',40,260),rng('Απόσταση γραμμών','line',40,320),field('Χαρτί',pa),el('div',{className:'row'},el('button',{className:'btn',textContent:'Γραφή σημαδιών ›',onclick:hands}),...Object.entries(FKEY).map(([k,l])=>el('button',{className:'btn',textContent:l+' ›',onclick:()=>faces(k)}))),D.title?rng('Μέγεθος τίτλου','tit',50,160):null,D.set?.ini?rng('Μέγεθος αρχικού','inz',60,180):null,ck('Η συλλαβή συνεχίζει με το φωνήεν της','cont'),ck('Τόνοι και πνεύματα στα λόγια','tones'),ck('Υποδείξεις ορθογραφίας','hints'),el('button',{className:'btn',textContent:'Αρχικές ρυθμίσεις',onclick:()=>{edit(()=>{D.set={paper:D.set?.paper||'A4',sg:'typo'}});$('look').onclick()}}))};
-$('text').onclick=()=>{syl.blur();const t=el('textarea',{placeholder:'Κύριε ἐλέησον…'}),prev=el('div',{style:'font:18px/1.6 "GFS Didot",Georgia,serif'}),show=()=>prev.textContent=splitText(t.value).map(x=>D.set?.tones?x:bareText(x)).join(' · ');t.oninput=show;
-  dialog('Λόγια',field('Γράψε ή επικόλλησε το κείμενο. Χωρίζεται μόνο του σε συλλαβές. Με παύλα το χωρίζεις εσύ.',t),prev,el('button',{className:'btn p',textContent:'Βάλε τα κάτω από τα σημάδια',onclick:()=>{const S=splitText(t.value);if(!S.length)return;let n=0;edit(()=>{for(let i=Math.max(0,start());i<D.items.length&&n<S.length;i++){const e=D.items[i];if(e.k==='n'&&!NOLY(e)){e.ly=S[n++];sel=i}}});dlg.close();toast(n<S.length?`Μπήκαν ${n} συλλαβές, περισσεύουν ${S.length-n}`:`Μπήκαν ${n} συλλαβές`)}}),
+$('text').onclick=()=>lyrOn();
+const allText=()=>{syl.blur();const t=el('textarea',{placeholder:'Κύριε ἐλέησον…'}),prev=el('div',{style:'font:18px/1.6 "GFS Didot",Georgia,serif'}),show=()=>prev.textContent=splitText(t.value).map(x=>D.set?.tones?x:bareText(x)).join(' · ');t.oninput=show;
+  dialog('Λόγια',field('Γράψε ή επικόλλησε το κείμενο. Χωρίζεται μόνο του σε συλλαβές. Με παύλα το χωρίζεις εσύ.',t),prev,el('button',{className:'btn p',textContent:'Βάλε τα κάτω από τα σημάδια',onclick:()=>{const S=splitText(t.value);if(!S.length)return;let n=0;edit(()=>{for(let i=Math.max(0,start());i<D.items.length&&n<S.length;i++){const e=D.items[i];if(e.k==='n'&&!NOLY(e)){e.ly=S[n++];sel=i}}});dlg.close();sel=Math.max(0,D.items.findIndex(e=>isN(e)&&e.ly));draw();toast(n<S.length?`Μπήκαν ${n} συλλαβές, περισσεύουν ${S.length-n}`:`Μπήκαν ${n} συλλαβές`)}}),
     el('label',{className:'ck'},from,'Από το επιλεγμένο σημάδι, όχι από την αρχή'));from.checked=false};
 const from=el('input',{type:'checkbox'}),start=()=>from.checked?Math.max(0,sel):0;
 $('docs').onclick=()=>{const L=Object.values(lib.docs).sort((a,b)=>(b.at||0)-(a.at||0)),mk=d=>{lib.docs[d.id]=d;open(d.id);persist();dlg.close()};
