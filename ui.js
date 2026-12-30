@@ -209,7 +209,7 @@ const key=(ids,l,fn,h,aria,data)=>{const b=el('button',{ariaLabel:aria||l,onclic
 /* the martyria signs, each named after the note that it belongs to */
 const MSIGN={D:'του Νη',A:'του Πα',L:'του Βου',N:'του Γα',DD:'του Δι',AD:'του Κε',Z:'κάτω Ζω',SD:'Δι, β΄',SK:'Κε, β΄',HP:'Πα, πλ.β΄',HD:'Δι, πλ.β΄',ZY:'ζυγός'},hsAt=[0,0];
 function palette(){const P=$('pal'),T=TABS[tab],keep=P.dataset.t===String(tab)?P.scrollTop:0;P.dataset.t=tab;P.replaceChildren();
-  if(T[1]==='m'){const st=walk(D),m=modeOf(D),w=st[sel]||{p:m.p,st:{g:m.g,r:m.r}},e=cur()?.k==='m'?cur():null,p0=e?.p??w.p,s0=e?.s||signAt(p0,w.st);
+  if(T[1]==='m'){const st=walk(D),m=modeOf(D),w=st[sel]||{p:m.p,st:{g:m.g,r:m.r,s:m.s}},e=cur()?.k==='m'?cur():null,p0=e?.p??w.p,s0=e?.s||signAt(p0,w.st);
     // letter and sign are chosen apart; what is not chosen keeps following the melody
     const put=f=>edit(()=>{if(cur()?.k!=='m'){D.items.splice(sel+1,0,{k:'m'});sel++}f(cur())}),row=(t,L)=>{const R=el('div',{className:'hs'},...L);P.append(el('h3',{textContent:t}),R);return R},on=(b,v)=>{b.setAttribute('aria-pressed',v);return b},rows=[];
     rows.push(row('Γράμμα του φθόγγου',[on(key(buildMartyria(w.p,signAt(w.p,w.st)).parts,'αυτόματη',()=>put(q=>{delete q.p;delete q.s}),[200,200],'Αυτόματη μαρτυρία '+noteName(w.p)),!!e&&e.p==null&&!e.s),

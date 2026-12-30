@@ -16,7 +16,7 @@ mix5:[-5,1],mix6:[-6,1],mix7:[-7,1],mix8:[-8,1],mix9:[-9,1],mix10:[-10,1]};
 const MODES={
 m1:{n:'Πρώτος, Πα',p:1,g:'dia'},m1k:{n:'Πρώτος, Κε',p:5,g:'dia'},m2:{n:'Δεύτερος, Δι',p:4,g:'soft',r:4},m2v:{n:'Δεύτερος, Βου',p:2,g:'soft',r:4},m3:{n:'Τρίτος, Γα',p:3,g:'enhd'},
 m4:{n:'Τέταρτος, Βου',p:2,g:'dia'},m4pa:{n:'Τέταρτος, Πα',p:1,g:'dia'},m4p:{n:'Τέταρτος, Δι',p:4,g:'dia'},m4pm:{n:'Τέταρτος, Δι, μαλακός χρωματικός',p:4,g:'soft',r:4},leg:{n:'Λέγετος, Βου',p:2,g:'dia'},
-p1:{n:'Πλ. του πρώτου, Πα',p:1,g:'dia'},p1k:{n:'Πλ. του πρώτου, Κε',p:5,g:'dia'},p2:{n:'Πλ. του δευτέρου, Πα',p:1,g:'hard',r:1},p2v:{n:'Πλ. του δευτέρου, Βου',p:2,g:'soft',r:4},vg:{n:'Βαρύς, Γα',p:3,g:'enhd'},vz:{n:'Βαρύς, Ζω',p:-1,g:'dia'},p4:{n:'Πλ. του τετάρτου, Νη',p:0,g:'dia'},p4t:{n:'Πλ. του τετάρτου, Γα',p:3,g:'dia'}};
+p1:{n:'Πλ. του πρώτου, Πα',p:1,g:'dia'},p1k:{n:'Πλ. του πρώτου, Κε',p:5,g:'dia'},p2:{n:'Πλ. του δευτέρου, Πα',p:1,g:'hard',r:1},p2v:{n:'Πλ. του δευτέρου, Βου',p:2,g:'soft',r:4},p2d:{n:'Πλ. του δευτέρου, Δι',p:4,g:'soft',r:4},vg:{n:'Βαρύς, Γα',p:3,g:'enhd'},vz:{n:'Βαρύς, Ζω',p:-1,g:'dia'},p4:{n:'Πλ. του τετάρτου, Νη',p:0,g:'dia'},p4t:{n:'Πλ. του τετάρτου, Γα',p:3,g:'dia',s:-3}};
 /** mode of a score; without an opening martyria only the first note counts */
 const modeOf=doc=>MODES[doc.mode]?(Number.isFinite(doc.p0)?{...MODES[doc.mode],p:doc.p0}:MODES[doc.mode]):{n:'Χωρίς αρκτική μαρτυρία',p:doc.p0||0,g:'dia'};
 const TEMPI={t1:'Βραδεία',t2:'Μέση',t3:'Μέτρια',t4:'Ταχεία',t5:'Χύμα',t6:'Αργόν και γοργόν',t7:'Χύμα παρεστιγμένο'};
@@ -35,9 +35,9 @@ function afterFthora(f,p,st){
     case'fthoraHardChromaticPa':return{g:'hard',r:p};case'fthoraHardChromaticDi':return{g:'hard',r:p-3};case'fthoraEnharmonic':return{g:'enh',r:p};case'chroaZygos':case'chroaKliton':case'chroaSpathi':return{...st,c:f,cp:p}}
   return st}
 /** a text or a new paragraph may say from which note the melody starts again (p0), and in the scale of which mode (md); an opening martyria always does */
-const fresh=e=>(e.k==='tx'||e.k==='br')&&Number.isFinite(e.p0),start=(e,st)=>{const q=MODES[e.k==='am'?e.id:e.md];return[Number.isFinite(e.p0)?e.p0:q.p,q?{g:q.g,r:q.r}:st]};
+const fresh=e=>(e.k==='tx'||e.k==='br')&&Number.isFinite(e.p0),start=(e,st)=>{const q=MODES[e.k==='am'?e.id:e.md];return[Number.isFinite(e.p0)?e.p0:q.p,q?{g:q.g,r:q.r,s:q.s}:st]};
 /** the note after every item, and the genus that holds there */
-function walk(doc){const m=modeOf(doc);let p=m.p,st={g:m.g,r:m.r};return doc.items.map(e=>{if(e.k==='n'){for(const d of STEPS[e.g]||[])p+=d;if(e.f)st=afterFthora(e.f,/unningElafron$/.test(e.g)?p+1:e.fp==='d'&&/Kentimata$/.test(e.g)?p-1:p,st)}else if(e.k==='am'||fresh(e)){[p,st]=start(e,st)}else if(e.k==='m'&&e.f)st=afterFthora(e.f,e.p??p,st);return{p,st}})}
+function walk(doc){const m=modeOf(doc);let p=m.p,st={g:m.g,r:m.r,s:m.s};return doc.items.map(e=>{if(e.k==='n'){for(const d of STEPS[e.g]||[])p+=d;if(e.f)st=afterFthora(e.f,/unningElafron$/.test(e.g)?p+1:e.fp==='d'&&/Kentimata$/.test(e.g)?p-1:p,st)}else if(e.k==='am'||fresh(e)){[p,st]=start(e,st)}else if(e.k==='m'&&e.f)st=afterFthora(e.f,e.p??p,st);return{p,st}})}
 
 /* ---------- sounding: intervals in moria (Επιτροπή 1881) and the length of every note in beats ---------- */
 const IVAL={dia:[12,10,8,12,12,10,8],enhd:[12,12,6,12,12,6,12],soft:[8,14,8,8,14,8,12],hard:[6,20,4,12,6,20,4],enh:[12,12,6]},
@@ -59,7 +59,7 @@ function carry(out,base){const N=out.filter(e=>!e.rest);for(let i=0;i<N.length;i
 /** the way of a carried note: `early` takes most of the road at once and then leans slowly on its place; the other holds at first and slides faster towards the end */
 const arc=(u,early)=>early?Math.log10(1+9*u):(10**u-1)/9;
 /** every sounding note: item, step, height in moria over the middle Νη, beats, and the ison under it */
-function timeline(doc){const m=modeOf(doc),out=[],W=walk(doc),HALF=SHARE.gorgonAbove;let p=m.p,st={g:m.g,r:m.r},M=dist(0,p,{g:'dia'}),q=[];
+function timeline(doc){const m=modeOf(doc),out=[],W=walk(doc),HALF=SHARE.gorgonAbove;let p=m.p,st={g:m.g,r:m.r,s:m.s},M=dist(0,p,{g:'dia'}),q=[];
   const push=(ev,F,ext)=>{const pv=out[out.length-1];if(F&&pv){pv.dur=Math.max(.05,pv.dur-(1-F[0]));ev.dur=F[1]+ext;q=F.slice(2)}else ev.dur=(q.length?q.shift():1)+ext;out.push(ev)};
   doc.items.forEach((e,i)=>{
     if(e.k==='am'||fresh(e)){[p,st]=start(e,st);M=dist(0,p,{g:'dia'});q=[];return}
@@ -188,7 +188,7 @@ function fixHand(L){if(!L||fixed.has(L))return;fixed.add(L);const f='fthoraSoftC
   if(g){const cy=(g[1]+g[2])/2,z=v=>v==null?v:Math.round((v-cy)*k+cy),big=a=>Array.from({length:Math.ceil(a.length*k)},(_,i)=>z(a[Math.min(a.length-1,Math.floor(i/k))]));L[f]=[Math.round(g[0]*k),z(g[1]),z(g[2]),scalePath(g[3],k,cy),big(g[4]),big(g[5])]}
   // the plagal first mode from Κε and the plagal fourth from Γα: the words of the mode, with the name of the note out of another one
   const noted=(to,from,name)=>{if(!L[from]||!L[name]||L[to])return;const cut=g=>{const S=g[3].match(/M[^M]*/g).map(d=>[d,inkBox(d)]).sort((a,b)=>a[1][0]-b[1][0]);let e=S[0][1][2],at=0;S.forEach(([,b],i)=>{if(b[0]-e>30)at=i;e=Math.max(e,b[2])});return[S.slice(0,at),S.slice(at)]},P=L[from],[A,Pa]=cut(P),[,Ke]=cut(L[name]),dx=Pa[0][1][0]-Ke[0][1][0],mv=d=>d.replace(/M(-?[\d.]+)/g,(_,x)=>'M'+(+x+dx).toFixed(1)),r=Math.max(...Ke.map(k=>k[1][2]))+dx;L[to]=[Math.round(r+(P[0]-Math.max(...Pa.map(k=>k[1][2])))),P[1],P[2],[...A.map(a=>a[0]),...Ke.map(k=>mv(k[0]))].join(''),P[4],P[5]]};
-  noted('p1k','p1','m1k');noted('p4t','p4','m3');
+  noted('p1k','p1','m1k');noted('p4t','p4','m3');noted('p2d','p2v','m2');
   // the fourth mode from Δι in the soft chromatic scale: the same words with the fthora over the note
   if(L.m4p&&g&&!L.m4pm){const H=L.m4p,q0=L[f],F=[0,0,0,scalePath(q0[3],.56,0)],S=H[3].match(/M[^M]*/g).map(inkBox).sort((a,b)=>a[0]-b[0]);let e=S[0][2],at=0;S.forEach((b,i)=>{if(b[0]-e>30)at=i;e=Math.max(e,b[2])});
     const D=S.slice(at),x0=D[0][0],x1=Math.max(...D.map(b=>b[2])),top=Math.min(...D.map(b=>b[1])),B=F[3].match(/M[^M]*/g).map(inkBox),b=[Math.min(...B.map(q=>q[0])),Math.min(...B.map(q=>q[1])),Math.max(...B.map(q=>q[2])),Math.max(...B.map(q=>q[3]))],
