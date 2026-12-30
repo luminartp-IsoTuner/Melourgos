@@ -410,5 +410,32 @@ IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN
 CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 
+==== GFS Artemisia, Baskerville, Bodoni Classic, Complutum, Didot Classic, Gazis, Nicefore, Olga, Porson, Solomos, Theokritos ====
+Copyright (c) 1995-2007, Greek Font Society (www.greekfontsociety.org). SIL Open Font License 1.1, με το ίδιο κείμενο όπως πιο πάνω στη GFS Neohellenic.
+
+==== Old Standard ====
+Copyright (c) 2006-2008 Alexey Kryukov. SIL Open Font License.
+
+==== Gentium Plus ====
+Copyright (c) 2003-2022 SIL International (http://www.sil.org/),
+with Reserved Font Names "Gentium" and "SIL".
+
+SIL Open Font License 1.1.
+
+==== Libertinus Serif ====
+Copyright 2025 The Libertinus Keyboard Project Authors (https://github.com/googlefonts/libertinus)
+Copyright 2025 The Libertinus Math Project Authors (https://github.com/googlefonts/libertinus)
+Copyright 2025 The Libertinus Mono Project Authors (https://github.com/googlefonts/libertinus)
+Copyright 2025 The Libertinus Sans Project Authors (https://github.com/googlefonts/libertinus)
+Copyright 2025 The Libertinus Serif Project Authors (https://github.com/googlefonts/libertinus)
+Copyright 2025 The Libertinus Serif Display Project Authors (https://github.com/googlefonts/libertinus)
+Copyright 2025 TSIL Open Font License 1.1.
+
+==== TeX Gyre Pagella ====
+Copyright (C) 2006-2018 Bogusław Jackowski, Janusz M. Nowacki. GUST Font License (LPPL). Οι τόνοι των ελληνικών συντέθηκαν για αυτή την εφαρμογή.
+
+==== Alexander ====
+George Douros, Unicode Fonts for Ancient Scripts. Free for any use; may be opened, edited, modified, regenerated, packaged and redistributed.
+
 ==== pdf.js ====
 Apache License 2.0, Mozilla Foundation. https://github.com/mozilla/pdf.js

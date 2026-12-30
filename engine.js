@@ -171,7 +171,7 @@ const footOf=(b,a=-1e9,z=1e9)=>b.parts.reduce((m,p)=>{const g=NEUMES[p.id];retur
 const ahead=(I,i)=>{const e=I[i];if(e.x!=='omalon')return false;if(e.xp)return e.xp==='n';let j=i+1;while(j<I.length&&I[j].k!=='n'){if(I[j].k!=='m')return false;j++}return j===i+1&&held(I,j)};
 /* ---------- page layout: everything in mm, the same for screen and PDF ---------- */
 const PAPER={A4:[210,297,16],A5:[148,210,11]};
-const DEF={size:100,lyr:100,gap:100,line:100,bold:0,slant:0,paper:'A4',cont:1,tones:0,hints:1,tit:100,inz:100,ft:'didot',fl:'didot',ini:'',orn:'',sg:'typo',pn:'',pn0:1,neat:0,zo:1,hd:'',ch:'',cm:'',cf:'',ci:'',cx:'',co:'',ca:''};
+const DEF={size:100,lyr:100,gap:100,line:100,bold:0,slant:0,paper:'A4',cont:1,tones:0,hints:1,tit:100,inz:100,ft:'didot',fl:'didot',ini:'',orn:'',sg:'typo',pn:'',pn0:1,neat:0,zo:1,lb:0,li:0,ld:100,tb:0,ti:0,hd:'',ch:'',cm:'',cf:'',ci:'',cx:'',co:'',ca:'',ct:'',cz:''};
 /* hands: the same signs in another writing */
 const HANDS={typo:{n:'Τυπογραφική'},'':{n:'Βασική',L:NEUMES},agio:{n:'Αγιορείτικη'},cheir:{n:'Χειρόγραφη'},lepti:{n:'Λεπτή'},kalami:{n:'Καλάμι'},palaia:{n:'Παλαιά έντυπα'},strongyli:{n:'Στρογγυλή'}};
 function SIGNS(n,L){HANDS[n].L=L}
@@ -187,7 +187,7 @@ function fixHand(L){if(!L||fixed.has(L))return;fixed.add(L);const f='fthoraSoftC
     L[id]=[Math.round(Math.max(v[0],x+q[0])),v[1],v[2],v[3]+p,v[4],v[5]]})}
 const setHand=n=>{const h=HANDS[n]?.L?n:'';fixHand(HANDS[h].L);window.NEUMES=HANDS[h].L;return h};
 /* faces: our own, the free ones, and the user's own files (u:…), which stay on the device */
-const FACES={didot:{L:LETTERS,n:'GFS Didot'},neohel:{n:'GFS Neohellenic'},cardo:{n:'Cardo'},garam:{n:'EB Garamond'},titloi:{n:'IsoTuner Τίτλοι',k:1.2,caps:1},megalo:{n:'IsoTuner Μεγαλογράμματη',k:1.05,caps:1},ini1:{n:'Αρχικά σε πλαίσιο',only:'ini'},ini2:{n:'Αρχικά με κλήμα',only:'ini'},orn:{n:'',only:'orn'}};
+const FACES={didot:{L:LETTERS,n:'GFS Didot'},neohel:{n:'GFS Neohellenic'},cardo:{n:'Cardo'},garam:{n:'EB Garamond'},titloi:{n:'IsoTuner Τίτλοι',k:1.2,caps:1},megalo:{n:'IsoTuner Μεγαλογράμματη',k:1.05,caps:1},alex:{n:'Alexander',k:1.14},pagella:{n:'TeX Gyre Pagella (σαν Palatino)',k:0.97},nicefore:{n:'GFS Nicefore',k:1.12,caps:1},artem:{n:'GFS Artemisia',k:0.98},solomos:{n:'GFS Solomos',k:1.15},olga:{n:'GFS Olga',k:1.02},porson:{n:'GFS Porson',k:1.16},theok:{n:'GFS Theokritos',k:0.85},gazis:{n:'GFS Gazis',k:1.06},bodoni:{n:'GFS Bodoni Classic',k:1.13},complut:{n:'GFS Complutum',k:0.89},baskerv:{n:'GFS Baskerville',k:1.14},didotc:{n:'GFS Didot Classic',k:1.13},oldst:{n:'Old Standard',k:1.0},gentium:{n:'Gentium Plus',k:1.0},libert:{n:'Libertinus Serif',k:1.07},ini1:{n:'Αρχικά σε πλαίσιο',only:'ini'},ini2:{n:'Αρχικά με κλήμα',only:'ini'},orn:{n:'',only:'orn'}};
 function FACE(n,L){FACES[n].L=L;FACES[n].m=null}
 /** glyph of a letter in a face: the letter itself, then without polytonic marks, then the capital, then Didot */
 function GL(ft,ch){const F=FACES[ft],B=F&&(F.L||F.src)?F:FACES.didot,M=B.m||(B.m=new Map);let r=M.get(ch);if(r)return r;
@@ -202,7 +202,7 @@ fixHand(NEUMES);
 /** signs that carry an initial: the marked ones, the first syllable of every paragraph, and of the piece when nothing is marked */
 function bigSet(doc,LYR){const big=new Set,I=doc.items,any=I.some((e,i)=>e.big&&LYR[i]);let fresh=!any;I.forEach((e,i)=>{if(e.k==='am'||(e.k==='br'&&e.p))fresh=true;else if(e.k==='n'&&LYR[i]){if(e.big||(fresh&&e.big!==0))big.add(i);fresh=false}});return big}
 /* colours: opening martyries, martyries, fthores and alterations, ison, expression, gorga, initials */
-const COLS={ch:'Αρκτική μαρτυρία και αγωγή',cm:'Μαρτυρίες',cf:'Φθορές και αλλοιώσεις',ci:'Ίσο',cx:'Σημεία έκφρασης',co:'Γοργά και αργά',ca:'Αρχιγράμματα'},CROLE={f:'cf',a:'cf',x:'cx',o:'co'};
+const COLS={ch:'Αρκτική μαρτυρία και αγωγή',cm:'Μαρτυρίες',cf:'Φθορές και αλλοιώσεις',ci:'Ίσο',cx:'Σημεία έκφρασης',co:'Γοργά και αργά',ca:'Αρχιγράμματα',ct:'Ποιητικό κείμενο',cz:'Τίτλος'},CROLE={f:'cf',a:'cf',x:'cx',o:'co'};
 const PNUM={'':'Αυτόματα: κάτω στη μέση',no:'Χωρίς αρίθμηση',bm:'Κάτω στη μέση',br:'Κάτω δεξιά',bl:'Κάτω αριστερά',bo:'Κάτω έξω (σαν βιβλίο)',tm:'Πάνω στη μέση',tr:'Πάνω δεξιά',tl:'Πάνω αριστερά',to:'Πάνω έξω (σαν βιβλίο)'};
 /** running head: small text over a thin line */
 function head(p,s,W,mg,al){let z=3.4;while(textW(s,z)>W-2*mg&&z>2)z-=.1;const w=textW(s,z),y=mg*.62;p.ops.push({t:'x',s,x:al==='l'?mg:al==='r'?W-mg-w:W/2-w/2,y,z},{t:'l',x1:mg,x2:W-mg,y:y+1.5,w:.12})}
@@ -223,10 +223,10 @@ function layout(doc,opt={}){
   const S={...DEF,...doc.set};THICK=S.bold;setHand(S.sg);const paged=!opt.width,[pw,ph,mg0]=PAPER[S.paper],W=opt.width||pw,mg=opt.width?4:mg0,IW=W-2*mg,K=.0188*S.size/100,Z=5.1*S.lyr/100*FK(S.fl),GAP=3.1*S.gap/100;
   const st=walk(doc),LYR=lyrics(doc),pages=[];let pg={w:W,h:ph,ops:[]},y=mg;pages.push(pg);
   const CC=k=>/^#[0-9a-f]{6}$/i.test(S[k]||'')?S[k]:undefined;
-  const op=o=>pg.ops.push(o),txt=(s,x,yy,z,al,ft)=>{const w=textW(s,z,ft);op({t:'x',s,x:al==='m'?x-w/2:al==='e'?x-w:x,y:yy,z,ft});return w},FL=S.fl,FT=S.ft;
+  const op=o=>pg.ops.push(o),TT={w:S.tb,sl:S.ti,c:CC('cz')},LT={w:S.lb,sl:S.li,c:CC('ct')},txt=(s,x,yy,z,al,ft,sty)=>{const w=textW(s,z,ft);op({t:'x',s,x:al==='m'?x-w/2:al==='e'?x-w:x,y:yy,z,ft,...sty});return w},FL=S.fl,FT=S.ft;
   // heading
-  if(doc.title){let z=8.2*S.tit/100*FK(FT);while(textW(doc.title,z,FT)>IW&&z>3.4)z-=.2;y+=z*(FACES[FT]?.caps?1.02:.95);txt(doc.title,W/2,y,z,'m',FT);y+=3.2}
-  if(doc.sub){let z=4.2*FK(FL);while(textW(doc.sub,z,FL)>IW&&z>2.6)z-=.1;y+=4;txt(doc.sub,W/2,y,z,'m',FL);y+=1.6}
+  if(doc.title){let z=8.2*S.tit/100*FK(FT);while(textW(doc.title,z,FT)>IW&&z>3.4)z-=.2;y+=z*(FACES[FT]?.caps?1.02:.95);txt(doc.title,W/2,y,z,'m',FT,TT);y+=3.2}
+  if(doc.sub){let z=4.2*FK(FL);while(textW(doc.sub,z,FL)>IW&&z>2.6)z-=.1;y+=4;txt(doc.sub,W/2,y,z,'m',FL,LT);y+=1.6}
   if(S.orn&&FACES.orn.L?.[S.orn]){const g=FACES.orn.L[S.orn],b=inkBox(g[1]),z=Math.min(IW*.52,86)/g[0]*1000;y+=2.6-b[1]*z/1000;op({t:'x',s:S.orn,x:W/2-g[0]*z/2000,y,z,ft:'orn'});y+=b[3]*z/1000+1.6}
   // an opening martyria: `fx` moves it between the margins (-1…1), `fy` up or down in mm. Moved up, it gives its room back
   const OMs=.042*Math.min(1,S.size/100),opening=(id,mv,fx,fy,tempo)=>{const g=id&&NEUMES[id],tp=tempo&&NEUMES[tempo];if(!g&&!tp)return;const h=Math.max(g?-g[1]*OMs:0,tp?(tp[2]-tp[1])*.026:0),dn=(g?g[2]*OMs:1.5)+5.5;
@@ -253,7 +253,7 @@ function layout(doc,opt={}){
   for(const L of lines){if(L.am){const e=L.am.e;opening(e.id,L.am.i,e.fx||0,e.fy||0);continue}const c=L.c.filter(q=>!q.br),par=L.c.some(q=>q.br&&q.e.p);if(!c.length){y+=6;continue}
     let top=-120,bot=70;for(const q of c){const y0=q.e.y,y1=c[c.indexOf(q)-1]?.e.y;top=Math.min(top,q.b.top-(y0===1?130:0),y1===1?q.b.top-130:0);bot=Math.max(bot,q.b.bot+(y0===2||y1===2?135:0));
       const pq=c[c.indexOf(q)-1];if(pq&&q.e.k==='n'&&pq.e.k==='n'&&(pq.e.x==='heteron'||ahead(doc.items,pq.i))){const g=NEUMES[pq.e.x];bot=Math.max(bot,Math.max(footOf(q.b),footOf(pq.b))+34+g[2]-g[1])}}
-    const ly=bot*K+Z*.98,hasL=c.some(q=>q.lw||q.cap),cap=c.find(q=>q.cap)?.cap,dn=hasL?ly+Z*.3+(cap?.fr?1.2:0):bot*K,up=Math.max(-top*K,cap?cap.h-ly-(cap.fr?1.2:0):0),h=up+dn,CW=cap?cap.w:0;
+    const ly=bot*K+Z*.98+(S.ld-100)*.03,hasL=c.some(q=>q.lw||q.cap),cap=c.find(q=>q.cap)?.cap,dn=hasL?ly+Z*.3+(cap?.fr?1.2:0):bot*K,up=Math.max(-top*K,cap?cap.h-ly-(cap.fr?1.2:0):0),h=up+dn,CW=cap?cap.w:0;
     if(paged&&y+h>ph-mg&&pg.ops.length){pg={w:W,h:ph,ops:[]};pages.push(pg);y=mg}(pg.rows??=[]).push(pg.ops.length);
     const y0=y+up,nat=CW+c.reduce((s,q)=>s+q.w,0),gaps=c.length-1,wt=c.map((q,i)=>i?S.neat?spaceOf(q,c[i-1]):1:0),sumW=S.neat?wt.reduce((a,b)=>a+b,0):gaps;let g=GAP;const full=(IW-nat)/Math.max(1,sumW);if(gaps&&(!L.end||full<GAP*1.25))g=full;
     let x=mg+(L.end&&g===GAP&&!lines.some(z=>!z.end)?Math.max(0,(IW-nat-GAP*sumW)/2):0);const LY=y0+ly;if(cap){op({t:'x',s:cap.c,x:x+cap.dx,y:LY+(cap.fr?1.2:0)-cap.dy,z:cap.z,ft:S.ini,c:CC('ca')});x+=CW}
@@ -268,7 +268,7 @@ function layout(doc,opt={}){
         if(pv?.e.y){const lo=pv.e.y===2,id=lo?'yfenBelow':'yfenAbove',g=NEUMES[id],w=g[0]*K,d=q.cx-pv.cx,ty=lo?Math.max(pv.b.bot,q.b.bot)+24-g[1]:Math.min(pv.b.top,q.b.top)-24-g[2];op({t:'g',id,x:pv.cx,y:y0+ty*K,k:K,sx:d/w,i:pv.i,yb:0,r:'m'})}}
       if(q.b.iso){const z=235*K,w=textW(q.b.iso.s,z);op({t:'x',s:q.b.iso.s,x:x+q.l-w/2+(q.b.iso.x||0)*K,y:y0+q.b.iso.y*K,z,i:q.i,b:1,c:CC('ci')})}
       if(q.b.foot){const z=235*K,w=textW(q.b.foot.s,z);op({t:'x',s:q.b.foot.s,x:x+q.l-w/2-(q.b.iso?w*1.7:0),y:y0+q.b.foot.y*K,z,i:q.i,b:1,c:CC('cm')})}
-      if(q.ly)op({t:'x',s:q.ly,x:x+q.l-q.lw/2,y:LY,z:Z,i:q.i,ft:FL});
+      if(q.ly)op({t:'x',s:q.ly,x:x+q.l-q.lw/2,y:LY,z:Z,i:q.i,ft:FL,...LT});
       x+=q.w+g*(wt[c.indexOf(q)+1]??1)}
     pg.end=y+h;y+=h+3.4*S.line/100+1.2+(par?6:0);if(opt.lk)y-=3.4*S.line/100*(1-opt.lk)}
   if(!paged)pg.h=y+10;
@@ -302,7 +302,7 @@ async function writePDF(segs,title,marks=[]){const U=72/25.4,objs=[],enc=new Tex
   for(const{pages,S,NE}of segs){const bold=S.bold,tan=Math.tan(S.slant*Math.PI/180),hk=(S.sg||'')+bold+'_';for(const p of pages){let s='0 g 0 G\n';const Y=v=>num((p.h-v)*U),used=new Set;
     const rgb=c=>{const v=[1,3,5].map(i=>num(parseInt(c.slice(i,i+2),16)/255)).join(' ');return`q ${v} rg ${v} RG\n`};
     for(const o of p.ops){if(o.c)s+=rgb(o.c);if(o.t==='g'){const n=await use('g'+hk+o.id,NE[o.id][3],o.i<0?0:bold);used.add(n);const k=o.k*U,sl=o.i<0||o.r==='m'?0:tan;s+=`q ${num(k*(o.sx||1))} 0 ${num(k*sl)} ${num(k)} ${num((o.x-(o.yb||0)*sl)*U)} ${Y(o.y)} cm /${n} Do Q\n`}
-      else if(o.t==='x'){let x=o.x;for(const ch of o.s){const L=GL(o.ft,ch);if(L[1]){const n=await use((o.b?'b':'t')+(FACES[o.ft]?.L||FACES[o.ft]?.src?o.ft:'didot')+'/'+ch,L[1],o.b?22:0);used.add(n);const k=o.z/1000*U;s+=`q ${num(k)} 0 0 ${num(k)} ${num(x*U)} ${Y(o.y)} cm /${n} Do Q\n`}x+=L[0]*o.z/1000}}
+      else if(o.t==='x'){let x=o.x;for(const ch of o.s){const L=GL(o.ft,ch);if(L[1]){const n=await use('t'+(o.w||(o.b?22:0))+'_'+(FACES[o.ft]?.L||FACES[o.ft]?.src?o.ft:'didot')+'/'+ch,L[1],o.w||(o.b?22:0));used.add(n);const k=o.z/1000*U;s+=`q ${num(k)} 0 ${num(k*Math.tan((o.sl||0)*Math.PI/180))} ${num(k)} ${num(x*U)} ${Y(o.y)} cm /${n} Do Q\n`}x+=L[0]*o.z/1000}}
       else if(o.t==='l')s+=`${num(o.w*U)} w ${num(o.x1*U)} ${Y(o.y)} m ${num(o.x2*U)} ${Y(o.y)} l S\n`;if(o.c)s+='Q\n'}
     const[b,f]=await deflate(s),c=add([`<<${f}/Length ${b.length}>>`,b]);const res=[...names.values()].filter(v=>used.has(v[0])).map(v=>`/${v[0]} ${v[1]} 0 R`).join('');
     if(p.links)links.push([kids.length,p]);kids.push(add(`<</Type/Page/Parent 2 0 R/MediaBox[0 0 ${num(p.w*U)} ${num(p.h*U)}]/Contents ${c} 0 R/Resources<</XObject<<${res}>>>>>>`))}}
