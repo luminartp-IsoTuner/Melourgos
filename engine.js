@@ -16,7 +16,7 @@ mix5:[-5,1],mix6:[-6,1],mix7:[-7,1],mix8:[-8,1],mix9:[-9,1],mix10:[-10,1]};
 const MODES={
 m1:{n:'Πρώτος, Πα',p:1,g:'dia'},m1k:{n:'Πρώτος, Κε',p:5,g:'dia'},m2:{n:'Δεύτερος, Δι',p:4,g:'soft',r:4},m2v:{n:'Δεύτερος, Βου',p:2,g:'soft',r:4},m3:{n:'Τρίτος, Γα',p:3,g:'enhd'},
 m4:{n:'Τέταρτος, Βου',p:2,g:'dia'},m4pa:{n:'Τέταρτος, Πα',p:1,g:'dia'},m4p:{n:'Τέταρτος, Δι',p:4,g:'dia'},m4pm:{n:'Τέταρτος, Δι, μαλακός χρωματικός',p:4,g:'soft',r:4},leg:{n:'Λέγετος, Βου',p:2,g:'dia'},
-p1:{n:'Πλ. του πρώτου, Πα',p:1,g:'dia'},p1k:{n:'Πλ. του πρώτου, Κε',p:5,g:'dia'},p2:{n:'Πλ. του δευτέρου, Πα',p:1,g:'hard',r:1},p2v:{n:'Πλ. του δευτέρου, Βου',p:2,g:'soft',r:4},vg:{n:'Βαρύς, Γα',p:3,g:'enhd'},vz:{n:'Βαρύς, Ζω',p:-1,g:'dia'},p4:{n:'Πλ. του τετάρτου, Νη',p:0,g:'dia'}};
+p1:{n:'Πλ. του πρώτου, Πα',p:1,g:'dia'},p1k:{n:'Πλ. του πρώτου, Κε',p:5,g:'dia'},p2:{n:'Πλ. του δευτέρου, Πα',p:1,g:'hard',r:1},p2v:{n:'Πλ. του δευτέρου, Βου',p:2,g:'soft',r:4},vg:{n:'Βαρύς, Γα',p:3,g:'enhd'},vz:{n:'Βαρύς, Ζω',p:-1,g:'dia'},p4:{n:'Πλ. του τετάρτου, Νη',p:0,g:'dia'},p4t:{n:'Πλ. του τετάρτου, Γα',p:3,g:'dia'}};
 /** mode of a score; without an opening martyria only the first note counts */
 const modeOf=doc=>MODES[doc.mode]?(Number.isFinite(doc.p0)?{...MODES[doc.mode],p:doc.p0}:MODES[doc.mode]):{n:'Χωρίς αρκτική μαρτυρία',p:doc.p0||0,g:'dia'};
 const TEMPI={t1:'Βραδεία',t2:'Μέση',t3:'Μέτρια',t4:'Ταχεία',t5:'Χύμα',t6:'Αργόν και γοργόν',t7:'Χύμα παρεστιγμένο'};
@@ -63,7 +63,7 @@ function timeline(doc){const m=modeOf(doc),out=[],W=walk(doc),HALF=SHARE.gorgonA
   const push=(ev,F,ext)=>{const pv=out[out.length-1];if(F&&pv){pv.dur=Math.max(.05,pv.dur-(1-F[0]));ev.dur=F[1]+ext;q=F.slice(2)}else ev.dur=(q.length?q.shift():1)+ext;out.push(ev)};
   doc.items.forEach((e,i)=>{
     if(e.k==='am'||fresh(e)){[p,st]=start(e,st);M=dist(0,p,{g:'dia'});q=[];return}
-    if(e.k==='rest'){const pv=out[out.length-1];if(e.id==='breath'||e.id==='stavros'){if(pv)pv.br=1}else{q=[];out.push({i,j:0,p,m:M,rest:1,dur:+e.id.slice(-1)||1})}return}
+    if(e.k==='rest'){const pv=out[out.length-1];if(e.id==='breath'||e.id==='stavros'){if(pv)pv.br=1}else{q=[];let d=+e.id.slice(-1)||1;if(SHARE[e.o]&&pv){pv.dur=Math.max(.05,pv.dur-(1-SHARE[e.o][0]));d+=SHARE[e.o][1]-1}out.push({i,j:0,p,m:M,rest:1,dur:d})}return}
     if(e.k==='m'){if(e.f)st=W[i].st;return}if(e.k!=='n')return;
     const S=STEPS[e.g],L=S.length-1,two=/^oligon.+Kentimata$/.test(e.g),run=/unningElafron/.test(e.g),F=S.map(()=>null),hold=HOLD[e.o]||0,sh=SHARE[e.o];
     if(run)F[0]=HALF;if(hold&&L)F[0]=HALF;if(sh)F[e.o2?0:two||e.g==='oligonKentimata'||e.g==='oligonKentimataAbove'?L:0]=sh;if(e.o2&&SHARE[e.o2])F[L]=SHARE[e.o2];
@@ -168,7 +168,8 @@ function buildMartyria(p,sg,f){const parts=[],sky=new Sky,put=(id,x,y)=>{parts.p
   if(p>=6)put('prime',g[0]/2+18,g[1]-8-NEUMES.prime[1]);
   if(low)put('s'+sg,-s[0]/2,g[1]-22-s[2]);else put('s'+sg,-s[0]/2,g[2]+22-s[1]);
   const m=(sky.top+sky.bot)/2-10;if(f)put(f,-NEUMES[f][0]/2,sky.fit(f,-NEUMES[f][0]/2,true,24));for(const q of parts)q.y-=m;return{parts,x0:sky.x0,x1:sky.x1,top:sky.top-m,bot:sky.bot-m,c:0}}
-function buildOther(id){const g=NEUMES[id];return{parts:[{id,x:0,y:0,r:'z'}],x0:0,x1:g[0],top:g[1],bot:g[2],c:g[0]/2}}
+function buildOther(id,o){const g=NEUMES[id],q=o&&NEUMES[o],parts=[{id,x:0,y:0,r:'z'}],b={parts,x0:0,x1:g[0],top:g[1],bot:g[2],c:g[0]/2};
+  if(q){const y=g[1]-26-q[2];parts.push({id:o,x:g[0]/2-q[0]/2+20,y,r:'o'});b.top=y+q[1];b.x1=Math.max(b.x1,g[0]/2+q[0]/2+20)}return b}
 
 function buildTempo(id){const g=NEUMES[id],k=1,y=-g[2]*k+40;return{parts:[{id,x:0,y,r:'z',k}],x0:0,x1:g[0]*k,top:y+g[1]*k,bot:y+g[2]*k,c:g[0]*k/2}}
 /** lowest ink of a neume without the quality sign that ties it to the next; only over a..b when given */
@@ -185,8 +186,9 @@ function SIGNS(n,L){HANDS[n].L=L}
 const fixed=new WeakSet,scalePath=(d,k,cy)=>d.replace(/([Mlqc])([^Mlqcz]*)/g,(_,c,a)=>c+a.trim().split(/[ ,]+/).map((v,i)=>+(c==='M'&&i%2?(v-cy)*k+cy:v*k).toFixed(1)).join(' '));
 function fixHand(L){if(!L||fixed.has(L))return;fixed.add(L);const f='fthoraSoftChromaticDi',g=L[f],k=1.28;
   if(g){const cy=(g[1]+g[2])/2,z=v=>v==null?v:Math.round((v-cy)*k+cy),big=a=>Array.from({length:Math.ceil(a.length*k)},(_,i)=>z(a[Math.min(a.length-1,Math.floor(i/k))]));L[f]=[Math.round(g[0]*k),z(g[1]),z(g[2]),scalePath(g[3],k,cy),big(g[4]),big(g[5])]}
-  // the plagal first mode from Κε: the words of the one from Πα, with the name of the note out of the first mode from Κε
-  if(L.p1&&L.m1k&&!L.p1k){const cut=g=>{const S=g[3].match(/M[^M]*/g).map(d=>[d,inkBox(d)]).sort((a,b)=>a[1][0]-b[1][0]);let e=S[0][1][2],at=0;S.forEach(([,b],i)=>{if(b[0]-e>30)at=i;e=Math.max(e,b[2])});return[S.slice(0,at),S.slice(at)]},[A,Pa]=cut(L.p1),[,Ke]=cut(L.m1k),dx=Pa[0][1][0]-Ke[0][1][0],mv=d=>d.replace(/M(-?[\d.]+)/g,(_,x)=>'M'+(+x+dx).toFixed(1)),r=Math.max(...Ke.map(k=>k[1][2]))+dx;L.p1k=[Math.round(r+(L.p1[0]-Math.max(...Pa.map(k=>k[1][2])))),L.p1[1],L.p1[2],[...A.map(a=>a[0]),...Ke.map(k=>mv(k[0]))].join(''),L.p1[4],L.p1[5]]}
+  // the plagal first mode from Κε and the plagal fourth from Γα: the words of the mode, with the name of the note out of another one
+  const noted=(to,from,name)=>{if(!L[from]||!L[name]||L[to])return;const cut=g=>{const S=g[3].match(/M[^M]*/g).map(d=>[d,inkBox(d)]).sort((a,b)=>a[1][0]-b[1][0]);let e=S[0][1][2],at=0;S.forEach(([,b],i)=>{if(b[0]-e>30)at=i;e=Math.max(e,b[2])});return[S.slice(0,at),S.slice(at)]},P=L[from],[A,Pa]=cut(P),[,Ke]=cut(L[name]),dx=Pa[0][1][0]-Ke[0][1][0],mv=d=>d.replace(/M(-?[\d.]+)/g,(_,x)=>'M'+(+x+dx).toFixed(1)),r=Math.max(...Ke.map(k=>k[1][2]))+dx;L[to]=[Math.round(r+(P[0]-Math.max(...Pa.map(k=>k[1][2])))),P[1],P[2],[...A.map(a=>a[0]),...Ke.map(k=>mv(k[0]))].join(''),P[4],P[5]]};
+  noted('p1k','p1','m1k');noted('p4t','p4','m3');
   // the fourth mode from Δι in the soft chromatic scale: the same words with the fthora over the note
   if(L.m4p&&g&&!L.m4pm){const H=L.m4p,q0=L[f],F=[0,0,0,scalePath(q0[3],.56,0)],S=H[3].match(/M[^M]*/g).map(inkBox).sort((a,b)=>a[0]-b[0]);let e=S[0][2],at=0;S.forEach((b,i)=>{if(b[0]-e>30)at=i;e=Math.max(e,b[2])});
     const D=S.slice(at),x0=D[0][0],x1=Math.max(...D.map(b=>b[2])),top=Math.min(...D.map(b=>b[1])),B=F[3].match(/M[^M]*/g).map(inkBox),b=[Math.min(...B.map(q=>q[0])),Math.min(...B.map(q=>q[1])),Math.max(...B.map(q=>q[2])),Math.max(...B.map(q=>q[3]))],
@@ -259,7 +261,7 @@ function layout(doc,opt={}){
     if(tp)op({t:'g',id:tempo,x:W-mg-tp[0]*.026,y:y-tp[2]*.026+1,k:.026,i:-1,c:CC('ch')});y+=dn-(tp?0:Math.min(h+3+dn,Math.max(0,-fy)))};
   // words that are not sung: paragraphs of runs [text, 1 bold | 2 slanted, colour], over the whole width
   const prose=(e,i)=>{if(e.tb&&opt.ref)return;const F=e.ft||FL,z=(e.z||12)*.3528*FK(F),lh=(e.z||12)*.3528*1.42,sp=textW(' ',z,F);let h=null;const box=()=>{h={t:'h',i,x:mg-1.5,y:y-.6,w:IW+3,h:1.2};op(h)};
-    y+=1.5;const nx=doc.items[i+1],lead=e.p.length===1&&nx&&nx.k!=='tx'&&textW(e.p[0].r.map(r=>r[0]).join(''),z,F)<=IW?20:0;   // one line over music goes with it
+    y+=1.5;const nx=doc.items[i+1],lead=e.p.length===1&&nx&&(nx.k!=='tx'||(e.z||12)>=16)&&textW(e.p[0].r.map(r=>r[0]).join(''),z,F)<=IW?20:0;   // one line over music goes with it
     if(paged&&y+lh+lead>ph-mg&&(pg.ops.length||pg.cont)){pg={w:W,h:ph,ops:[]};pages.push(pg);y=mg}(pg.rows??=[]).push(pg.ops.length);box();
     for(const p of e.p.length?e.p:[{r:[]}]){
       // words, each made of pieces that may differ in weight
@@ -283,7 +285,7 @@ function layout(doc,opt={}){
   const capOf=i=>{const c=plain([...LYR[i]][0]).replace('σ','ς').replace('ς','σ').toUpperCase(),g=GL(S.ini,c),b=inkBox(g[1]),fr=FACES[S.ini].only==='ini',h=(S.ini==='ini1'?17:S.ini==='ini2'?21:13.5)*S.inz/100,z=h/((b[3]-b[1])||700)*1000;return{c,z,h,w:(b[2]-b[0])*z/1000+2.2,dx:-b[0]*z/1000,dy:b[3]*z/1000,fr}};
   const B=doc.items.map((e,i)=>{let b;if(e.k==='n')b=buildNeume(e,doc.items.slice(i+1).find(q=>q.k==='n'));
     else if(e.k==='m'){const p=e.p??st[i].p;b=buildMartyria(p,e.s||signAt(p,st[i].st),e.f);if(S.msz!==100){const m=S.msz/100,cy=(b.top+b.bot)/2,v=y=>cy+(y-cy)*m;for(const q of b.parts){q.x*=m;q.y=v(q.y);q.k=(q.k||1)*m}b.x0*=m;b.x1*=m;b.top=v(b.top);b.bot=v(b.bot)}}
-    else if(e.k==='br'||e.k==='am'||e.k==='tx')return{i,e,br:1,am:e.k!=='br'};else b=e.k==='tp'?buildTempo(e.id):buildOther(e.id);
+    else if(e.k==='br'||e.k==='am'||e.k==='tx')return{i,e,br:1,am:e.k!=='br'};else b=e.k==='tp'?buildTempo(e.id):buildOther(e.id,e.o);
     const cap=big.has(i)?capOf(i):null,ly=e.k==='n'?(cap?[...LYR[i]].slice(1).join('').normalize('NFC'):LYR[i]):'',lw=ly?textW(ly,Z,FL):0,l=Math.max((b.c-b.x0)*K,lw/2),r=Math.max((b.x1-b.c)*K,lw/2);return{i,e,b,l,r,w:l+r,lw,ly,cap}});
   // lines: a martyria, a rest or a barline never starts one
   const lines=[];let cur=[],cw=0;const flush=end=>{if(cur.length)lines.push({c:cur,end});cur=[];cw=0};
