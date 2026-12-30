@@ -92,6 +92,8 @@ async function importPDF(buf,tick){await loadPdfJs();const pdf=await pdfjsLib.ge
   await pdf.destroy();
   for(const d of docs){const S=d.doc.items;d.n=S.filter(e=>e.k==='n').length;
     /* the martyries printed in the book test the reading; octave of each one: the nearest to the running note */
+    // a consonant left behind goes to its vowel: ορ|ω is ο|ρω (ν and ς may close a syllable)
+    {const Y=S.filter(e=>e.ly);for(let i=0;i<Y.length-1;i++){const m=plain(Y[i].ly).match(/[αεηιουω]([βγδζθκλμξπρτφχψ])$/);if(m&&/^[αεηιουω]/.test(plain(Y[i+1].ly))){Y[i+1].ly=Y[i].ly.slice(-1)+Y[i+1].ly;Y[i].ly=Y[i].ly.slice(0,-1)}}}
     if(!d.doc.mode){let q=0;for(const e of S){if(e.k==='n')for(const v of STEPS[e.g])q+=v;else if(e.k==='m'){d.doc.p0=mod(e.p-q,7);break}}}
     let p=modeOf(d.doc).p,run=true;d.ok=d.all=0;for(const e of S){if(e.k==='n'){for(const v of STEPS[e.g])p+=v;if(e.iso==='ζ'&&p>=4)e.iso='Ζ'}else if(e.k==='m'){const near=e.p+7*Math.round((p-e.p)/7);if(run){d.all++;if(mod(p-e.p,7)===0)d.ok++}if(Math.abs(near-p)<=3)e.p=near;p=e.p;run=true}}
     for(const k in unk.col||{}){const T=Object.entries(unk.col[k]).sort((a,b)=>b[1]-a[1]);if(k in DEF&&T[0][0]!=='#000000'&&/^#[0-9a-f]{6}$/i.test(T[0][0]))d.doc.set[k]=T[0][0]}
