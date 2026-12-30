@@ -152,7 +152,7 @@ function buildOther(id){const g=NEUMES[id];return{parts:[{id,x:0,y:0,r:'z'}],x0:
 function buildTempo(id){const g=NEUMES[id],k=1,y=-g[2]*k+40;return{parts:[{id,x:0,y,r:'z',k}],x0:0,x1:g[0]*k,top:y+g[1]*k,bot:y+g[2]*k,c:g[0]*k/2}}
 /* ---------- page layout: everything in mm, the same for screen and PDF ---------- */
 const PAPER={A4:[210,297,16],A5:[148,210,11]};
-const DEF={size:100,lyr:100,gap:100,line:100,bold:0,slant:0,paper:'A4',cont:1,tones:0,hints:1,tit:100,inz:100,ft:'didot',fl:'didot',ini:'',orn:'',sg:'typo',pn:'',pn0:1,hd:'',ch:'',cm:'',cf:'',ci:'',cx:'',co:'',ca:''};
+const DEF={size:100,lyr:100,gap:100,line:100,bold:0,slant:0,paper:'A4',cont:1,tones:0,hints:1,tit:100,inz:100,ft:'didot',fl:'didot',ini:'',orn:'',sg:'typo',pn:'',pn0:1,neat:0,hd:'',ch:'',cm:'',cf:'',ci:'',cx:'',co:'',ca:''};
 /* hands: the same signs in another writing */
 const HANDS={typo:{n:'Τυπογραφική'},'':{n:'Βασική',L:NEUMES},agio:{n:'Αγιορείτικη'},cheir:{n:'Χειρόγραφη'},lepti:{n:'Λεπτή'},kalami:{n:'Καλάμι'},palaia:{n:'Παλαιά έντυπα'},strongyli:{n:'Στρογγυλή'}};
 function SIGNS(n,L){HANDS[n].L=L}
@@ -187,6 +187,18 @@ const COLS={ch:'Αρκτική μαρτυρία και αγωγή',cm:'Μαρτ�
 const PNUM={'':'Αυτόματα: κάτω στη μέση',no:'Χωρίς αρίθμηση',bm:'Κάτω στη μέση',br:'Κάτω δεξιά',bl:'Κάτω αριστερά',bo:'Κάτω έξω (σαν βιβλίο)',tm:'Πάνω στη μέση',tr:'Πάνω δεξιά',tl:'Πάνω αριστερά',to:'Πάνω έξω (σαν βιβλίο)'};
 /** running head: small text over a thin line */
 function head(p,s,W,mg,al){let z=3.4;while(textW(s,z)>W-2*mg&&z>2)z-=.1;const w=textW(s,z),y=mg*.62;p.ops.push({t:'x',s,x:al==='l'?mg:al==='r'?W-mg-w:W/2-w/2,y,z},{t:'l',x1:mg,x2:W-mg,y:y+1.5,w:.12})}
+/* ---------- neat setting: the lines of a paragraph are chosen together, so that none is loose next to a tight one ---------- */
+const afterStop=q=>q&&(q.e.k==='m'||q.e.k==='rest'||q.e.k==='bar');
+/** space before a sign, against the usual: more after a martyria, less while a syllable is held */
+const spaceOf=(q,pv)=>afterStop(pv)?1.35:q.e.k==='m'||q.e.k==='bar'?.85:q.e.k==='n'&&!q.e.ly&&!q.cap?.8:1;
+function breakLines(U,IW,GAP){const n=U.length,best=[0],from=[0],W=U.map(u=>u.q.reduce((s,q)=>s+q.w,0)),inner=U.map(u=>u.q.slice(1).reduce((s,q,i)=>s+spaceOf(q,u.q[i]),0)),lead=U.map((u,i)=>i?spaceOf(u.q[0],U[i-1].q[U[i-1].q.length-1]):0);
+  for(let j=1;j<=n;j++){best[j]=1e18;let w=0,g=0;for(let i=j-1;i>=0;i--){w+=W[i];g+=inner[i]+(i<j-1?lead[i+1]:0);const room=IW-w-(U[i].q[0].cap?.w||0),r=g?(room/g-GAP)/GAP:0,last=j===n;if(i<j-1&&(room<0||r<-.42))break;
+      let c=last?(r<0?(r/.42)**2*4:room>IW*.62&&i?2.5:0):r<0?(r/.42)**2*2.2:r*r*1.6+(r>1.6?(r-1.6)*8:0);
+      if(!last&&!g&&room>IW*.08)c+=60;
+      if(!last){const stop=k=>k>=0&&k<n&&afterStop(U[k].q[U[k].q.length-1]),b=U[j].q[0];if(stop(j-1))c-=1.3;else c+=(stop(j)?1.6:stop(j+1)?.7:0)+(stop(j-2)?1:0);   // a line ends with its phrase, and leaves no single sign of it behind
+        if(b.e.k==='n'&&!b.e.ly)c+=.7}
+      c+=.15+best[i];if(c<best[j]){best[j]=c;from[j]=i}}}
+  const out=[];for(let j=n;j>0;j=from[j])out.unshift(U.slice(from[j],j));return out}
 function layout(doc,opt={}){
   const S={...DEF,...doc.set};THICK=S.bold;setHand(S.sg);const paged=!opt.width,[pw,ph,mg0]=PAPER[S.paper],W=opt.width||pw,mg=opt.width?4:mg0,IW=W-2*mg,K=.0188*S.size/100,Z=5.1*S.lyr/100*FK(S.fl),GAP=3.1*S.gap/100;
   const st=walk(doc),LYR=lyrics(doc),pages=[];let pg={w:W,h:ph,ops:[]},y=mg;pages.push(pg);
@@ -198,7 +210,7 @@ function layout(doc,opt={}){
   if(S.orn&&FACES.orn.L?.[S.orn]){const g=FACES.orn.L[S.orn],b=inkBox(g[1]),z=Math.min(IW*.52,86)/g[0]*1000;y+=2.6-b[1]*z/1000;op({t:'x',s:S.orn,x:W/2-g[0]*z/2000,y,z,ft:'orn'});y+=b[3]*z/1000+1.6}
   // an opening martyria: `fx` moves it between the margins (-1…1), `fy` up or down in mm. Moved up, it gives its room back
   const OMs=.042*Math.min(1,S.size/100),opening=(id,mv,fx,fy,tempo)=>{const g=id&&NEUMES[id],tp=tempo&&NEUMES[tempo];if(!g&&!tp)return;const h=Math.max(g?-g[1]*OMs:0,tp?(tp[2]-tp[1])*.026:0),dn=(g?g[2]*OMs:1.5)+5.5;
-    if(mv!=='h'&&paged&&y+h+3+dn+24>ph-mg&&pg.ops.length){pg={w:W,h:ph,ops:[]};pages.push(pg);y=mg}y+=h+3;
+    if(mv!=='h'&&paged&&y+h+3+dn+24>ph-mg&&pg.ops.length){pg={w:W,h:ph,ops:[]};pages.push(pg);y=mg}if(mv!=='h')(pg.rows??=[]).push(pg.ops.length);y+=h+3;
     if(g){const w=g[0]*OMs,fr=(IW-w)/2;op({t:'g',id,x:Math.max(1,Math.min(W-w-1,W/2-w/2+fx*fr)),y:Math.max(1-g[1]*OMs,Math.min(y+fy,paged?ph-2-g[2]*OMs:1e9)),k:OMs,i:-1,mv,fr,y0:y,c:CC('ch')})}
     if(tp)op({t:'g',id:tempo,x:W-mg-tp[0]*.026,y:y-tp[2]*.026+1,k:.026,i:-1,c:CC('ch')});y+=dn-(tp?0:Math.min(h+3+dn,Math.max(0,-fy)))};
   opening(MODES[doc.mode]?doc.mode:'','h',doc.fx||0,doc.fy||0,doc.tempo);
@@ -214,14 +226,16 @@ function layout(doc,opt={}){
   // lines: a martyria, a rest or a barline never starts one
   const lines=[];let cur=[],cw=0;const flush=end=>{if(cur.length)lines.push({c:cur,end});cur=[];cw=0};
   const units=[];for(const q of B){const u=units[units.length-1];if(!q.br&&u&&!u.br&&(q.e.k==='m'||q.e.k==='bar'||q.e.id==='breath'))u.q.push(q);else units.push({q:[q],br:q.br})}
-  for(const u of units){if(u.q[0].am){flush(true);lines.push({c:[],end:true,am:u.q[0]});continue}if(u.br){cur.push(u.q[0]);flush(true);continue}const cp=u.q.find(q=>q.cap);if(cp){if(cur.length)flush(true);cw=cp.cap.w}const w=u.q.reduce((s,q)=>s+q.w,0)+GAP*(u.q.length-1);if(cur.length&&cw+GAP+w>IW)flush(false);cw+=(cur.length?GAP:0)+w;cur.push(...u.q)}
+  if(S.neat){let par=[];const close=br=>{const L=par.length?breakLines(par,IW,GAP):[];L.forEach((u,i)=>lines.push({c:u.flatMap(x=>x.q),end:i===L.length-1}));if(br){if(L.length)lines[lines.length-1].c.push(br);else lines.push({c:[br],end:true})}par=[]};
+    for(const u of units){if(u.q[0].am){close();lines.push({c:[],end:true,am:u.q[0]});continue}if(u.br){close(u.q[0]);continue}if(u.q[0].cap&&par.length)close();par.push(u)}close()}
+  else for(const u of units){if(u.q[0].am){flush(true);lines.push({c:[],end:true,am:u.q[0]});continue}if(u.br){cur.push(u.q[0]);flush(true);continue}const cp=u.q.find(q=>q.cap);if(cp){if(cur.length)flush(true);cw=cp.cap.w}const w=u.q.reduce((s,q)=>s+q.w,0)+GAP*(u.q.length-1);if(cur.length&&cw+GAP+w>IW)flush(false);cw+=(cur.length?GAP:0)+w;cur.push(...u.q)}
   flush(true);
   for(const L of lines){if(L.am){const e=L.am.e;opening(e.id,L.am.i,e.fx||0,e.fy||0);continue}const c=L.c.filter(q=>!q.br),par=L.c.some(q=>q.br&&q.e.p);if(!c.length){y+=6;continue}
     let top=-120,bot=70;for(const q of c){const y0=q.e.y,y1=c[c.indexOf(q)-1]?.e.y;top=Math.min(top,q.b.top-(y0===1?130:0),y1===1?q.b.top-130:0);bot=Math.max(bot,q.b.bot+(y0===2||y1===2?135:0))}
     const ly=bot*K+Z*.98,hasL=c.some(q=>q.lw||q.cap),cap=c.find(q=>q.cap)?.cap,dn=hasL?ly+Z*.3+(cap?.fr?1.2:0):bot*K,up=Math.max(-top*K,cap?cap.h-ly-(cap.fr?1.2:0):0),h=up+dn,CW=cap?cap.w:0;
-    if(paged&&y+h>ph-mg&&pg.ops.length){pg={w:W,h:ph,ops:[]};pages.push(pg);y=mg}
-    const y0=y+up,nat=CW+c.reduce((s,q)=>s+q.w,0),gaps=c.length-1;let g=GAP;const full=(IW-nat)/Math.max(1,gaps);if(gaps&&(!L.end||full<GAP*1.25))g=full;
-    let x=mg+(L.end&&g===GAP&&!lines.some(z=>!z.end)?Math.max(0,(IW-nat-GAP*gaps)/2):0);const LY=y0+ly;if(cap){op({t:'x',s:cap.c,x:x+cap.dx,y:LY+(cap.fr?1.2:0)-cap.dy,z:cap.z,ft:S.ini,c:CC('ca')});x+=CW}
+    if(paged&&y+h>ph-mg&&pg.ops.length){pg={w:W,h:ph,ops:[]};pages.push(pg);y=mg}(pg.rows??=[]).push(pg.ops.length);
+    const y0=y+up,nat=CW+c.reduce((s,q)=>s+q.w,0),gaps=c.length-1,wt=c.map((q,i)=>i?S.neat?spaceOf(q,c[i-1]):1:0),sumW=S.neat?wt.reduce((a,b)=>a+b,0):gaps;let g=GAP;const full=(IW-nat)/Math.max(1,sumW);if(gaps&&(!L.end||full<GAP*1.25))g=full;
+    let x=mg+(L.end&&g===GAP&&!lines.some(z=>!z.end)?Math.max(0,(IW-nat-GAP*sumW)/2):0);const LY=y0+ly;if(cap){op({t:'x',s:cap.c,x:x+cap.dx,y:LY+(cap.fr?1.2:0)-cap.dy,z:cap.z,ft:S.ini,c:CC('ca')});x+=CW}
     for(const q of c){const ox=x+q.l-q.b.c*K;q.x=x;op({t:'h',i:q.i,x:x-g*.5,y:y0-up-1,w:q.w+g,h:h+2});
       q.cx=x+q.l;
       for(const p of q.b.parts){const o={t:'g',id:p.id,x:ox+p.x*K,y:y0+p.y*K,k:K*(p.k||1),i:q.i,yb:p.y*K,r:p.r,c:q.e.k==='m'?CC('cm'):q.e.k==='tp'?CC('ch'):CC(CROLE[p.r])};op(o);if(p.id==='heteron')q.het=o}
@@ -231,9 +245,14 @@ function layout(doc,opt={}){
       if(q.b.iso){const z=235*K,w=textW(q.b.iso.s,z);op({t:'x',s:q.b.iso.s,x:x+q.l-w/2+(q.b.iso.x||0)*K,y:y0+q.b.iso.y*K,z,i:q.i,b:1,c:CC('ci')})}
       if(q.b.foot){const z=235*K,w=textW(q.b.foot.s,z);op({t:'x',s:q.b.foot.s,x:x+q.l-w/2-(q.b.iso?w*1.7:0),y:y0+q.b.foot.y*K,z,i:q.i,b:1,c:CC('co')})}
       if(q.ly)op({t:'x',s:q.ly,x:x+q.l-q.lw/2,y:LY,z:Z,i:q.i,ft:FL});
-      x+=q.w+g}
-    y+=h+3.4*S.line/100+1.2+(par?6:0)}
+      x+=q.w+g*(wt[c.indexOf(q)+1]??1)}
+    pg.end=y+h;y+=h+3.4*S.line/100+1.2+(par?6:0);if(opt.lk)y-=3.4*S.line/100*(1-opt.lk)}
   if(!paged)pg.h=y+10;
+  if(S.neat&&paged&&pages.length>1){
+    // a last page with one line only: try to bring it back by closing the lines a little
+    if(!opt.lk&&(pages[pages.length-1].rows||[]).length<2){const L=layout(doc,{...opt,lk:.45});if(L.pages.length<pages.length)return L}
+    // full pages end at the same height
+    for(const p of pages.slice(0,-1)){const R=p.rows||[],k=R.length-1;if(k<1)continue;const add=Math.min(4.5,Math.max(0,(ph-mg-p.end)/k));R.forEach((a,i)=>{for(let n=a;n<(R[i+1]??p.ops.length);n++){const o=p.ops[n];o.y+=add*i;if(o.y0!=null)o.y0+=add*i}})}}
   if(paged&&S.hd)pages.slice(1).forEach(p=>head(p,S.hd,W,mg,S.pn==='tm'||S.pn==='tl'?'r':S.pn?.[0]==='t'?'l':'m'));
   if(paged&&S.pn!=='no'&&(S.pn||pages.length>1))pages.forEach((p,i)=>{const n=i+(S.pn0||1),s=String(n),w=textW(s,3.6),[v,a]=S.pn in PNUM&&S.pn?S.pn:'bm',side=a==='o'?(n%2?'r':'l'):a;p.ops.push({t:'x',s,x:side==='r'?W-mg-w:side==='l'?mg:W/2-w/2,y:v==='t'?mg*.62:ph-mg*.5,z:3.6})});
   return{pages,S,st}}

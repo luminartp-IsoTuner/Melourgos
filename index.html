@@ -26,6 +26,7 @@ button,input,select,textarea{font:inherit;color:inherit}button{cursor:pointer;to
 .mv{cursor:pointer}.mv,.mv *{touch-action:none}.mv.on{cursor:grab}.mv.on rect{stroke:var(--gold);stroke-width:.5;stroke-dasharray:1.6 1.2}.pages .hit.on{fill:#ffe9b8}
 .hit{fill:transparent}.hit.on{fill:var(--sel)}.hit.pl{fill:color-mix(in srgb,var(--gold) 45%,transparent)}.hit.rng{fill:color-mix(in srgb,var(--sel) 60%,transparent)}.caret{fill:var(--gold)}.warn{fill:var(--gold)}
 #info{background:var(--pal);border-top:1px solid var(--line);display:flex;align-items:center;gap:6px;padding:5px 8px;overflow-x:auto;white-space:nowrap;font-size:14px;color:var(--mute);min-height:42px}
+.pages svg.pg{color-scheme:light}#zb{position:relative;height:0;z-index:2;display:flex;justify-content:flex-end;align-items:flex-end;gap:4px;padding:0 8px}#zb button{transform:translateY(-8px);height:34px;min-width:34px;padding:0 10px;border:1px solid var(--line);border-radius:17px;background:var(--key);font-size:13.5px;box-shadow:0 1px 5px #0003;flex:none}#zb button[aria-pressed=true]{border-color:var(--gold);background:var(--sel)}#view.pages{padding:8px 8px 52px}
 #info>*{flex:none}#hint{background:var(--sel);border-top:1px solid var(--line);padding:7px 12px;font-size:15px;line-height:1.35;overflow-wrap:anywhere}
 #info b{color:var(--ink);font-weight:600}
 .chip{border:1px solid var(--line);background:var(--key);border-radius:16px;height:32px;padding:0 11px;font-size:14px;color:var(--ink);flex:none}
@@ -74,6 +75,7 @@ dialog header button{background:none;border:0;height:44px;padding:0 12px}
 <button id="play" aria-label="Άκου τη μελωδία" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M7 5l12 7-12 7z"/></svg></button><button id="look" aria-label="Εμφάνιση"><svg viewBox="0 0 24 24"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="3"/><circle cx="8" cy="17" r="3"/></svg></button><button id="pages" aria-label="Προβολή σελίδων" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M6 3h9l4 4v14H6zM15 3v4h4"/></svg></button><button id="pdf">PDF</button></div>
 <div id="nag" role="status" hidden></div>
 <div id="view" tabindex="0"></div>
+<div id="zb" role="toolbar" aria-label="Προβολή σελίδας"></div>
 <div id="hint" role="status" hidden></div>
 <div id="info"></div>
 <div id="strip" role="listbox" aria-label="Φθόγγοι για ποιητικό κείμενο"></div>
