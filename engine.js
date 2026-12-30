@@ -259,10 +259,12 @@ function layout(doc,opt={}){
     if((mv!=='h'||upTo&&doc.items.length>upTo)&&paged&&y+h+3+dn+24>ph-mg&&(pg.ops.length||pg.cont)){pg={w:W,h:ph,ops:[]};pages.push(pg);y=mg}if(mv!=='h')(pg.rows??=[]).push(pg.ops.length);y+=h+3;
     if(g){const w=g[0]*OMs,fr=(IW-w)/2;op({t:'g',id,x:Math.max(1,Math.min(W-w-1,W/2-w/2+fx*fr)),y:Math.max(1-g[1]*OMs,Math.min(y+fy,paged?ph-2-g[2]*OMs:1e9)),k:OMs,i:-1,mv,fr,y0:y,c:CC('ch')})}
     if(tp)op({t:'g',id:tempo,x:W-mg-tp[0]*.026,y:y-tp[2]*.026+1,k:.026,i:-1,c:CC('ch')});y+=dn-(tp?0:Math.min(h+3+dn,Math.max(0,-fy)))};
+  // about how high the next n texts are, for a heading that must not leave them
+  const tall=(i,n)=>{let h=0;for(let j=i;j<i+n;j++){const e=doc.items[j];if(e?.k!=='tx'||(e.tb&&opt.ref))continue;const F=e.ft||FL,z=(e.z||12)*.3528*FK(F),lh=(e.z||12)*.3528*1.42;h+=1.5;for(const p of e.p)h+=lh*(Math.ceil(textW(p.r.map(r=>r[0]).join(''),z,F)*1.04/IW)+.18)}return Math.min(h,ph*.5)};
   // words that are not sung: paragraphs of runs [text, 1 bold | 2 slanted, colour], over the whole width
   const prose=(e,i)=>{if(e.tb&&opt.ref)return;const F=e.ft||FL,z=(e.z||12)*.3528*FK(F),lh=(e.z||12)*.3528*1.42,sp=textW(' ',z,F);let h=null;const box=()=>{h={t:'h',i,x:mg-1.5,y:y-.6,w:IW+3,h:1.2};op(h)};
-    y+=1.5;const nx=doc.items[i+1],lead=e.p.length===1&&nx&&(nx.k!=='tx'||(e.z||12)>=16)&&textW(e.p[0].r.map(r=>r[0]).join(''),z,F)<=IW?20:0;   // one line over music goes with it
-    if(paged&&y+lh+lead>ph-mg&&(pg.ops.length||pg.cont)){pg={w:W,h:ph,ops:[]};pages.push(pg);y=mg}(pg.rows??=[]).push(pg.ops.length);box();
+    y+=1.5;const nx=doc.items[i+1],lead=e.p.length===1&&nx&&(nx.k!=='tx'||(e.z||12)>=16)&&textW(e.p[0].r.map(r=>r[0]).join(''),z,F)<=IW?(e.kp?tall(i+1,e.kp):20):0;   // one line over music goes with it
+    if(paged&&y+lh+lead>ph-mg&&(pg.ops.length||pg.cont)){pg={w:W,h:ph,ops:[]};pages.push(pg);y=mg}(pg.rows??=[]).push(pg.ops.length);if(e.nm)(pg.at??=[]).push(e.nm);box();
     for(const p of e.p.length?e.p:[{r:[]}]){
       // words, each made of pieces that may differ in weight
       const words=[];let cur=null;for(const[t0,f,c,to]of p.r)for(const q of (t0+(to&&opt.ref?.[to]?` (σελ. ${opt.ref[to]})`:'')).normalize('NFC').split(/(\s+)/)){if(!q)continue;if(/^\s/.test(q)){cur=null;continue}const w=textW(q,z,F);
@@ -368,18 +370,18 @@ async function writePDF(segs,title,marks=[]){const U=72/25.4,objs=[],enc=new Tex
 /* ---------- books: many scores in one PDF, with a cover, contents and running heads ---------- */
 async function makeBook(bk,docs,ref){
   // on paper a link says its page, so the book is set once to learn the pages and once more to write them
-  if(!bk.tab&&!ref){let r=Object.fromEntries(docs.map(d=>[d.id,99])),B;for(let i=0;i<3;i++){B=await makeBook(bk,docs,r);if(docs.every(d=>B.place[d.id]===r[d.id]))break;r=B.place}return B}
+  if(!bk.tab&&!ref){let r=Object.fromEntries(docs.map(d=>[d.id,99])),B;for(let i=0;i<4;i++){B=await makeBook(bk,docs,r);if(JSON.stringify(B.place)===JSON.stringify(r))break;r=B.place}return B}
   const[W,H,mg]=PAPER[bk.paper]||PAPER.A4,segs=[],plainS={...DEF,sg:''},pageOf=()=>({w:W,h:H,ops:[]}),front=[],k=W/210,mid=(p,s,z,y)=>{while(textW(s,z)>W-2*mg&&z>3)z-=.2;p.ops.push({t:'x',s,x:W/2-textW(s,z)/2,y,z})};
   if(bk.cover){const p=pageOf();mid(p,bk.title||'Χωρίς τίτλο',16*k,H*.4);p.ops.push({t:'l',x1:W/2-22*k,x2:W/2+22*k,y:H*.4+9*k,w:.25});if(bk.sub)mid(p,bk.sub,7*k,H*.4+20*k);front.push(p);if(bk.toc&&!bk.tab)front.push(pageOf())}
   const Z=4.8*Math.max(.8,k),LH=Z*1.75,y1=mg+22*k,per=Math.max(1,Math.floor((H-mg-6-y1)/LH)),nT=bk.toc?Math.ceil(docs.length/per):0,T=[];for(let i=0;i<nT;i++){const p=pageOf();p.links=[];if(!i)mid(p,'Περιεχόμενα',9*k,mg+9*k);T.push(p);front.push(p)}
   if(!bk.tab&&front.length%2&&(bk.cover||nT))front.push(pageOf());
   segs.push({pages:front,S:plainS,NE:NEUMES});let n=front.length;const marks=[];
-  const place={},toc=T.length?front.indexOf(T[0]):-1,num1=(p,d,i)=>{if(bk.tab&&toc>=0){const s='Περιεχόμενα',w=textW(s,3.8);p.ops.push({t:'x',s,x:mg,y:H-mg*.5,z:3.8,c:'#1c4f8f'});(p.links??=[]).push({x:mg-3,y:H-mg*.5-6,w:w+8,h:10,to:toc})}const no=n+1,s=String(no),w=textW(s,3.6),odd=bk.tab||no%2;p.ops.push({t:'x',s,x:bk.pn==='m'?W/2-w/2:odd?W-mg-w:mg,y:H-mg*.5,z:3.6});if(bk.hd&&i)head(p,odd?(d.title||bk.title||''):(bk.title||d.title||''),W,mg,odd?'r':'l');n++};let last=null;
+  const place={},toc=T.length?front.indexOf(T[0]):-1,num1=(p,d,i)=>{if(bk.tab&&toc>=0){const s='Περιεχόμενα',w=textW(s,3.8);p.ops.push({t:'x',s,x:mg,y:H-mg*.5,z:3.8,c:'#1c4f8f'});(p.links??=[]).push({x:mg-3,y:H-mg*.5-6,w:w+8,h:10,to:toc})}for(const a of p.at||[])place[a]??=n;const no=n+1,s=String(no),w=textW(s,3.6),odd=bk.tab||no%2;p.ops.push({t:'x',s,x:bk.pn==='m'?W/2-w/2:odd?W-mg-w:mg,y:H-mg*.5,z:3.6});if(bk.hd&&i)head(p,odd?(d.title||bk.title||''):(bk.title||d.title||''),W,mg,odd?'r':'l');n++};let last=null;
   for(const d of docs){const doc={...d,set:{...d.set,paper:bk.paper||'A4',pn:'no',hd:''}};
     // one after the other: a score begins under the last one, when there is room for its title and two lines at least
     let from=0;if(bk.fl&&last?.end&&!doc.set.np){const y=last.end+9*k;if(H-mg-y>(d.items.length>40?62:44)*k)from=y}
     let L=layout(doc,from?{from,ref}:{ref});if(from&&!L.pages[0].ops.length){from=0;L=layout(doc,{ref})}
-    const P=L.pages;if(from){const p=P.shift();(last.more??=[]).push({ops:p.ops,S:L.S,NE:NEUMES});if(p.to)(last.to??=[]).push(...p.to);last.end=p.end;marks.push([d.title||'Χωρίς τίτλο',n-1]);place[d.id]??=n-1}else{marks.push([d.title||'Χωρίς τίτλο',n]);place[d.id]??=n}
+    const P=L.pages;if(from){const p=P.shift();(last.more??=[]).push({ops:p.ops,S:L.S,NE:NEUMES});if(p.to)(last.to??=[]).push(...p.to);last.end=p.end;for(const a of p.at||[])place[a]??=n-1;marks.push([d.title||'Χωρίς τίτλο',n-1]);place[d.id]??=n-1}else{marks.push([d.title||'Χωρίς τίτλο',n]);place[d.id]??=n}
     P.forEach((p,i)=>num1(p,d,i+(from?1:0)));if(P.length){segs.push({pages:P,S:L.S,NE:NEUMES});last=P[P.length-1]}}
   // words that lead to another score of the book
   for(const g of segs)for(const p of g.pages)for(const t of p.to||[])if(t.id in place)(p.links??=[]).push({x:t.x,y:t.y,w:t.w,h:t.h,to:place[t.id]});
