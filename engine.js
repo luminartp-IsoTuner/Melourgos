@@ -178,7 +178,7 @@ const footOf=(b,a=-1e9,z=1e9)=>b.parts.reduce((m,p)=>{const g=NEUMES[p.id];retur
 const ahead=(I,i)=>{const e=I[i];if(e.x!=='omalon')return false;if(e.xp)return e.xp==='n';let j=i+1;while(j<I.length&&I[j].k!=='n'){if(I[j].k!=='m')return false;j++}return j===i+1&&held(I,j)};
 /* ---------- page layout: everything in mm, the same for screen and PDF ---------- */
 const PAPER={A4:[210,297,16],A5:[148,210,11]};
-const DEF={size:100,lyr:100,gap:100,line:100,bold:0,slant:0,paper:'A4',cont:1,tones:0,hints:1,tit:100,inz:100,ft:'didot',fl:'didot',ini:'',orn:'',sg:'typo',pn:'',pn0:1,neat:0,zo:1,lb:0,li:0,ld:100,isz:100,isb:22,isd:100,msz:100,amz:100,ot:'',oe:'',otz:100,oz:100,oez:100,cd:'',tb:0,ti:0,hd:'',ch:'',cm:'',cf:'',ci:'',cx:'',co:'',ca:'',ct:'',cz:'',np:0};
+const DEF={size:100,lyr:100,gap:100,line:100,bold:0,slant:0,paper:'A4',cont:1,tones:0,hints:1,tit:100,inz:100,ft:'didot',fl:'didot',ini:'',orn:'',sg:'typo',pn:'',pn0:1,neat:0,zo:1,lb:0,li:0,ld:100,isz:100,isb:22,isd:100,msz:100,amz:100,ot:'',oe:'',otz:100,oz:100,oez:100,cd:'',tb:0,ti:0,hd:'',ch:'',cm:'',cf:'',ci:'',cx:'',co:'',ca:'',ct:'',cz:'',np:0,nt:0,tp:0};
 /* hands: the same signs in another writing */
 const HANDS={typo:{n:'Τυπογραφική'},'':{n:'Βασική',L:NEUMES},agio:{n:'Αγιορείτικη'},cheir:{n:'Χειρόγραφη'},lepti:{n:'Λεπτή'},kalami:{n:'Καλάμι'},palaia:{n:'Παλαιά έντυπα'},strongyli:{n:'Στρογγυλή'}};
 function SIGNS(n,L){HANDS[n].L=L}
@@ -373,15 +373,15 @@ async function makeBook(bk,docs,ref){
   if(!bk.tab&&!ref){let r=Object.fromEntries(docs.map(d=>[d.id,99])),B;for(let i=0;i<4;i++){B=await makeBook(bk,docs,r);if(JSON.stringify(B.place)===JSON.stringify(r))break;r=B.place}return B}
   const[W,H,mg]=PAPER[bk.paper]||PAPER.A4,segs=[],plainS={...DEF,sg:''},pageOf=()=>({w:W,h:H,ops:[]}),front=[],k=W/210,mid=(p,s,z,y)=>{while(textW(s,z)>W-2*mg&&z>3)z-=.2;p.ops.push({t:'x',s,x:W/2-textW(s,z)/2,y,z})};
   if(bk.cover){const p=pageOf();mid(p,bk.title||'Χωρίς τίτλο',16*k,H*.4);p.ops.push({t:'l',x1:W/2-22*k,x2:W/2+22*k,y:H*.4+9*k,w:.25});if(bk.sub)mid(p,bk.sub,7*k,H*.4+20*k);front.push(p);if(bk.toc&&!bk.tab)front.push(pageOf())}
-  const Z=4.8*Math.max(.8,k),LH=Z*1.75,y1=mg+22*k,per=Math.max(1,Math.floor((H-mg-6-y1)/LH)),nT=bk.toc?Math.ceil(docs.length/per):0,T=[];for(let i=0;i<nT;i++){const p=pageOf();p.links=[];if(!i)mid(p,'Περιεχόμενα',9*k,mg+9*k);T.push(p);front.push(p)}
+  const Z=4.8*Math.max(.8,k),LH=Z*1.75,y1=mg+22*k,per=Math.max(1,Math.floor((H-mg-6-y1)/LH)),inT=d=>!(bk.tab&&d.set?.nt),nT=bk.toc?Math.ceil(docs.filter(inT).length/per):0,T=[];for(let i=0;i<nT;i++){const p=pageOf();p.links=[];if(!i)mid(p,'Περιεχόμενα',9*k,mg+9*k);T.push(p);front.push(p)}
   if(!bk.tab&&front.length%2&&(bk.cover||nT))front.push(pageOf());
   segs.push({pages:front,S:plainS,NE:NEUMES});let n=front.length;const marks=[];
   const place={},toc=T.length?front.indexOf(T[0]):-1,num1=(p,d,i)=>{if(bk.tab&&toc>=0){const s='Περιεχόμενα',w=textW(s,3.8);p.ops.push({t:'x',s,x:mg,y:H-mg*.5,z:3.8,c:'#1c4f8f'});(p.links??=[]).push({x:mg-3,y:H-mg*.5-6,w:w+8,h:10,to:toc})}for(const a of p.at||[])place[a]??=n;const no=n+1,s=String(no),w=textW(s,3.6),odd=bk.tab||no%2;p.ops.push({t:'x',s,x:bk.pn==='m'?W/2-w/2:odd?W-mg-w:mg,y:H-mg*.5,z:3.6});if(bk.hd&&i)head(p,odd?(d.title||bk.title||''):(bk.title||d.title||''),W,mg,odd?'r':'l');n++};let last=null;
   for(const d of docs){const doc={...d,set:{...d.set,paper:bk.paper||'A4',pn:'no',hd:''}};
     // one after the other: a score begins under the last one, when there is room for its title and two lines at least
-    let from=0;if(bk.fl&&last?.end&&!doc.set.np){const y=last.end+9*k;if(H-mg-y>(d.items.length>40?62:44)*k)from=y}
+    let from=0;if(bk.fl&&last?.end&&!doc.set.np&&!(bk.tab&&doc.set.tp)){const y=last.end+9*k;if(H-mg-y>(d.items.length>40?62:44)*k)from=y}
     let L=layout(doc,from?{from,ref}:{ref});if(from&&!L.pages[0].ops.length){from=0;L=layout(doc,{ref})}
-    const P=L.pages;if(from){const p=P.shift();(last.more??=[]).push({ops:p.ops,S:L.S,NE:NEUMES});if(p.to)(last.to??=[]).push(...p.to);last.end=p.end;for(const a of p.at||[])place[a]??=n-1;marks.push([d.title||'Χωρίς τίτλο',n-1]);place[d.id]??=n-1}else{marks.push([d.title||'Χωρίς τίτλο',n]);place[d.id]??=n}
+    const P=L.pages;if(from){const p=P.shift();(last.more??=[]).push({ops:p.ops,S:L.S,NE:NEUMES});if(p.to)(last.to??=[]).push(...p.to);last.end=p.end;for(const a of p.at||[])place[a]??=n-1;if(inT(d))marks.push([d.title||'Χωρίς τίτλο',n-1]);place[d.id]??=n-1}else{if(inT(d))marks.push([d.title||'Χωρίς τίτλο',n]);place[d.id]??=n}
     P.forEach((p,i)=>num1(p,d,i+(from?1:0)));if(P.length){segs.push({pages:P,S:L.S,NE:NEUMES});last=P[P.length-1]}}
   // words that lead to another score of the book
   for(const g of segs)for(const p of g.pages)for(const t of p.to||[])if(t.id in place)(p.links??=[]).push({x:t.x,y:t.y,w:t.w,h:t.h,to:place[t.id]});
