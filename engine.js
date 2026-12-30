@@ -52,10 +52,10 @@ const SHARE={gorgonAbove:[1/2,1/2],gorgonDottedLeft:[2/3,1/3],gorgonDottedRight:
 function carry(out,base){const N=out.filter(e=>!e.rest);for(let i=0;i<N.length;i++){const d=N[i].dg;if(d!==6&&d!==2)continue;const p=N[i].p;let j=i;while(j+1<N.length&&N[j+1].p===p)j++;
     const nx=N[j+1],pv=N[i-1],above=!!pv&&pv.p>p,go=!!nx&&nx.p<p&&d!==base;let k=j+1,back=false;
     if(go&&above){while(k<N.length&&N[k].p===p-1)k++;if(N[k]?.p===p){while(k<N.length&&N[k].p===p)k++;back=N[k]?.p>p}else back=N[k]?.p>p}
-    if(go&&!back&&(d===6||above)){const down=d===6?4:2,m0=N[i].m-(N[i].alt||0);if((N[i].alt||0)<=0){for(let k=i;k<=j;k++)N[k].m=Math.min(N[k].m,m0-down);const top=pv?.p===p+1?pv.m:m0+4;N[i].g0=above?(d===6?top:m0+(top-m0)*.45):N[i].alt?undefined:m0}}
+    if(go&&!back&&(d===6||above)){const down=d===6?4:3,m0=N[i].m-(N[i].alt||0);if((N[i].alt||0)<=0){for(let k=i;k<=j;k++)N[k].m=Math.min(N[k].m,m0-down);const top=pv?.p===p+1?pv.m:m0+4;N[i].g0=above?(d===6?top:m0+(top-m0)*.45):N[i].alt?undefined:m0}}
     i=j}}
-/** the way of a carried note: it leaves gently, almost holding its place, and slides faster towards the end */
-const arc=u=>(10**u-1)/9;
+/** the way of a carried note: `early` takes most of the road at once and then leans slowly on its place; the other holds at first and slides faster towards the end */
+const arc=(u,early)=>early?Math.log10(1+9*u):(10**u-1)/9;
 /** every sounding note: item, step, height in moria over the middle Νη, beats, and the ison under it */
 function timeline(doc){const m=modeOf(doc),out=[],W=walk(doc),HALF=SHARE.gorgonAbove;let p=m.p,st={g:m.g,r:m.r},M=dist(0,p,{g:'dia'}),q=[];
   const push=(ev,F,ext)=>{const pv=out[out.length-1];if(F&&pv){pv.dur=Math.max(.05,pv.dur-(1-F[0]));ev.dur=F[1]+ext;q=F.slice(2)}else ev.dur=(q.length?q.shift():1)+ext;out.push(ev)};
