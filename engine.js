@@ -96,7 +96,7 @@ function gorgonUp(e,next){if(e.o2)return true;if(e.gp==='u')return true;if(e.gp=
   return e.g==='apostrofos'&&(n.g==='apostrofos'||n.g==='runningElafron')}
 function buildNeume(e,next){const parts=[],sky=new Sky,put=(id,x,y,r)=>{parts.push({id,x,y,r});sky.add(id,x,y)};
   const w=NEUMES[e.g][0];let main=0;put(e.g,0,0,'q');const wd=id=>NEUMES[id][0],c=w/2,at=(id,cx,up,r,gap)=>{const x=cx-wd(id)/2;put(id,x,sky.fit(id,x,up,gap),r)};
-  if(e.d)at(e.d,c,false,'d',30);
+  if(e.d){const x=c-wd(e.d)/2;put(e.d,x,Math.max(sky.fit(e.d,x,false,30),NEUMES[e.g][2]+16-NEUMES[e.d][1]),'d')}
   if(e.x)at(e.x,c+(e.x==='psifiston'?20:e.x==='heteron'?70:0),false,'x',24);
   if(e.t){const pet=isPet(e),up=e.tp?e.tp==='u':!pet;at('klasmaAbove',w*(up?(AX[e.g]??.5):.5),up,'t',26)}
   const gu=e.o&&gorgonUp(e,next);
