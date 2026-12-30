@@ -90,7 +90,7 @@ const AX={oligonKentimaAbove:.2,petastiKentima:.2,oligonKentimaYpsiliRight:.2,ol
 const GX={oligonKentimaAbove:.78,oligonYpsiliRight:.4,oligonYpsiliLeft:.62,oligonIsonKentimata:.88,oligonApostrofosKentimata:.78,oligonElafronKentimata:.87,oligonElafronApostrofosKentimata:.87,oligonChamiliKentimata:.87,oligonYpsiliRightKentimata:.36,oligonYpsiliLeftKentimata:.62,oligonYporroiKentimata:.72,oligonKentimaMiddleKentimata:.42,runningElafron:.22,oligonRunningElafron:.12};
 const SIMPLE=['ison','kentimata','oligon','apostrofos','elafron'];
 const TWO=/^oligon.+Kentimata$/,LX=e=>/Chamili|Elafron/.test(e.g)&&!/Running/.test(e.g)?.32:/Kentima[A-Z]|Ypsili/.test(e.g)?.34:.24;
-function gorgonUp(e,next){if(e.o2)return true;if(e.gp==='u')return true;if(e.gp==='d')return false;
+function gorgonUp(e,next){if(e.o2)return true;if(e.gp==='u')return true;if(e.gp==='d')return false;if(/^(digorgon|trigorgon)|rgon$/.test(e.o||'')&&!/^gorgon/.test(e.o))return true;
   if(!SIMPLE.includes(e.g)||e.x)return true;const n=next&&next.k==='n'?next:null;if(!n)return false;
   if(n.v||n.x==='antikenoma'||isPet(n))return true;
   return e.g==='apostrofos'&&(n.g==='apostrofos'||n.g==='runningElafron')}
