@@ -45,11 +45,17 @@ const stepUp=(p,st)=>{const c=st.c&&CHROA[st.c][p-st.cp];if(c)return c;const T=I
 const dist=(a,b,st)=>{let s=0;for(let q=a;q<b;q++)s+=stepUp(q,st);for(let q=b;q<a;q++)s-=stepUp(q,st);return s};
 // how a beat is shared: the note before, the note with the sign, the ones after it
 const SHARE={gorgonAbove:[1/2,1/2],gorgonDottedLeft:[2/3,1/3],gorgonDottedRight:[1/3,2/3],digorgon:[1/3,1/3,1/3],digorgonDotted:[1/2,1/4,1/4],digorgonDotted1:[1/4,1/2,1/4],digorgonDottedRight:[1/4,1/4,1/2],trigorgon:[1/4,1/4,1/4,1/4],trigorgonDottedLeft:[.4,.2,.2,.2],trigorgonDotted1:[.2,.4,.2,.2],trigorgonDotted2:[.2,.2,.4,.2],trigorgonDottedRight:[.2,.2,.2,.4]},HOLD={argon:1,imidiargon:2,diargon:3},DOTS={apli:1,dipli:2,tripli:3,tetrapli:4};
-/** the high Ζω of the diatonic genus: natural when the melody goes on to Νη΄, with ύφεση when it turns back down.
- *  A Ζω that only passes between two Νη΄ (Νη΄ Ζω Κε Ζω Νη΄) stays natural. A sign written by hand on it is respected */
-function pullZo(out){const N=out.filter(e=>!e.rest);for(let i=0;i<N.length;i++){if(!N[i].zo)continue;const p=N[i].p;let j=i;while(j+1<N.length&&N[j+1].p===p)j++;const nx=N[j+1],pv=N[i-1];let flat=!!nx&&nx.p<p;
-    if(flat&&pv&&pv.p>p){let k=j+1;while(k<N.length&&N[k].p===p-1)k++;if(N[k]?.p===p){while(k<N.length&&N[k].p===p)k++;if(N[k]?.p>p)flat=false}else if(N[k]?.p>p)flat=false}
-    if(flat)for(let k=i;k<=j;k++){const w=N[k].alt||0;if(w<=0)N[k].m-=Math.max(0,4+w)}i=j}}
+/** φερόμενοι φθόγγοι of the diatonic genus. They are not struck flat: they are carried, like a string that is bent and let slide.
+ *  Ζω: turning down it leaves from Νη΄ (or from its natural place, when it was reached from below) and converges to its ύφεση.
+ *  Βου: only on the way from Γα to Πα, and more softly. Between two higher notes both stay high.
+ *  `g0` is where the note begins, `m` where it settles */
+function carry(out,base){const N=out.filter(e=>!e.rest);for(let i=0;i<N.length;i++){const d=N[i].dg;if(d!==6&&d!==2)continue;const p=N[i].p;let j=i;while(j+1<N.length&&N[j+1].p===p)j++;
+    const nx=N[j+1],pv=N[i-1],above=!!pv&&pv.p>p,go=!!nx&&nx.p<p&&d!==base;let k=j+1,back=false;
+    if(go&&above){while(k<N.length&&N[k].p===p-1)k++;if(N[k]?.p===p){while(k<N.length&&N[k].p===p)k++;back=N[k]?.p>p}else back=N[k]?.p>p}
+    if(go&&!back&&(d===6||above)){const down=d===6?4:2,m0=N[i].m-(N[i].alt||0);if((N[i].alt||0)<=0){for(let k=i;k<=j;k++)N[k].m=Math.min(N[k].m,m0-down);const top=pv?.p===p+1?pv.m:m0+4;N[i].g0=above?(d===6?top:m0+(top-m0)*.45):N[i].alt?undefined:m0}}
+    i=j}}
+/** the way of a carried note: it leaves gently, almost holding its place, and slides faster towards the end */
+const arc=u=>(10**u-1)/9;
 /** every sounding note: item, step, height in moria over the middle Νη, beats, and the ison under it */
 function timeline(doc){const m=modeOf(doc),out=[],W=walk(doc),HALF=SHARE.gorgonAbove;let p=m.p,st={g:m.g,r:m.r},M=dist(0,p,{g:'dia'}),q=[];
   const push=(ev,F,ext)=>{const pv=out[out.length-1];if(F&&pv){pv.dur=Math.max(.05,pv.dur-(1-F[0]));ev.dur=F[1]+ext;q=F.slice(2)}else ev.dur=(q.length?q.shift():1)+ext;out.push(ev)};
@@ -59,11 +65,12 @@ function timeline(doc){const m=modeOf(doc),out=[],W=walk(doc),HALF=SHARE.gorgonA
     if(e.k==='m'){if(e.f)st=W[i].st;return}if(e.k!=='n')return;
     const S=STEPS[e.g],L=S.length-1,two=/^oligon.+Kentimata$/.test(e.g),run=/unningElafron/.test(e.g),F=S.map(()=>null),hold=HOLD[e.o]||0,sh=SHARE[e.o];
     if(run)F[0]=HALF;if(hold&&L)F[0]=HALF;if(sh)F[e.o2?0:two||e.g==='oligonKentimata'||e.g==='oligonKentimataAbove'?L:0]=sh;if(e.o2&&SHARE[e.o2])F[L]=SHARE[e.o2];
-    const alt=e.a?(/^diesis/.test(e.a)?1:-1)*(+e.a.slice(-1)||6):0,ext=(e.t?1:0)+(DOTS[e.d]||0)+hold+(e.s==='koronis'?1:0);
-    S.forEach((d,j)=>{M+=dist(p,p+d,st);p+=d;push({i,j,p,alt:j===L?alt:0,zo:st.g==='dia'&&!st.c&&p+(st.s||0)>5&&mod(p+(st.s||0),7)===6?(j===L&&alt?2:1):0,m:M+(j===L?alt:0),br:j===L&&e.s==='stavros'?1:0},F[j],j===L?ext:0)});
+    const own=e.a?(/^diesis/.test(e.a)?1:-1)*(+e.a.slice(-1)||6):0,ext=(e.t?1:0)+(DOTS[e.d]||0)+hold+(e.s==='koronis'?1:0);
+    S.forEach((d,j)=>{M+=dist(p,p+d,st);p+=d;let alt=j===L?own:0;if(!alt&&!d){for(let k=out.length-1;k>=0;k--)if(!out[k].rest){if(out[k].p===p)alt=out[k].alt||0;break}}   // a sign holds while the note is repeated
+      push({i,j,p,alt,dg:st.g==='dia'&&!st.c?mod(p+(st.s||0),7)===6&&p+(st.s||0)<0?-1:mod(p+(st.s||0),7):-1,m:M+alt,br:j===L&&e.s==='stavros'?1:0},F[j],j===L?ext:0)});
     if(e.f){const at=/unningElafron$/.test(e.g)?p+1:p;st=afterFthora(e.f,at,st)}
     const is=isonAt(doc,i,W);for(let k=out.length-1;k>=0&&out[k].i===i;k--)out[k].iso=is.follow?null:is.notes.map(n=>M+dist(p,n,st))});
-  if(doc.mode!=='vz'&&(doc.set?.zo??1))pullZo(out);let t=0;for(const e of out){e.at=t;t+=e.dur}return out}
+  if(doc.set?.zo??1)carry(out,mod(m.p,7));let t=0;for(const e of out){e.at=t;t+=e.dur}return out}
 /** beats between the barlines around item i */
 function measureAt(doc,i,TL=timeline(doc)){const I=doc.items,wall=e=>e.k==='bar'||e.k==='am'||(e.k==='br'&&e.p);let a=i,b=i;while(a>0&&!wall(I[a-1]))a--;while(b<I.length-1&&!wall(I[b+1]))b++;return Math.round(TL.filter(e=>e.i>=a&&e.i<=b).reduce((s,e)=>s+e.dur,0)*100)/100}
 /** a barline every n beats, from an item on; a note that sounds over the line keeps it away */
