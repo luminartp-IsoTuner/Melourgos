@@ -406,6 +406,8 @@ function sampleOrn(v){const g=FACES.orn.L[v],b=inkBox(g[1]),s=svg('svg',{viewBox
 /** opens the settings at a tab; keep: stay where the list was scrolled */
 function look(keep){const top=keep===1&&dlg.open?dlg.scrollTop:0,bar=dlg.querySelector('.tabs')?.scrollLeft||0,T=el('div',{className:'tabs',role:'tablist'},...Object.entries(LTABS).map(([k,n])=>{const b=el('button',{textContent:n,role:'tab',onclick:()=>{ltab=k;look()}});b.setAttribute('aria-selected',k===ltab);return b}));
   sheet('Εμφάνιση',T,...LOOK[ltab]());T.scrollLeft=bar;const on=T.querySelector('[aria-selected=true]');if(on.offsetLeft<T.scrollLeft+8||on.offsetLeft+on.offsetWidth>T.scrollLeft+T.clientWidth-8)T.scrollLeft=on.offsetLeft-(T.clientWidth-on.offsetWidth)/2;dlg.scrollTop=top}
+// with a mouse the wheel moves the rows that run sideways
+document.addEventListener('wheel',e=>{if(e.deltaX||e.ctrlKey||e.shiftKey||!e.deltaY)return;for(let n=e.target;n&&n!==document.body;n=n.parentElement){if(n.id==='view')return;const s=getComputedStyle(n);if(n.scrollHeight>n.clientHeight+2&&/auto|scroll/.test(s.overflowY))return;if(n.scrollWidth>n.clientWidth+2&&/auto|scroll/.test(s.overflowX)){n.scrollLeft+=e.deltaY;e.preventDefault();return}}},{passive:false});
 const openTab=t=>{ltab=t;look()};
 $('look').onclick=ev=>{if(ev?.isTrusted&&dlg.open&&dlg.classList.contains('sheet')){dlg.close();return}if(lyr)lyrOff();look()};
 $('text').onclick=()=>lyrOn();
