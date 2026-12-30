@@ -56,7 +56,7 @@ function readPage(C,unk){const has=(o,c)=>Array.isArray(o)?o.includes(c):!!o&&c 
     let hit=has(k.Q,c)||isM(g);
     for(const a of'xdtoasf'){if(!has(k[a],c))continue;hit=true;const v=k[a][c],e=v==='heteron'?near(N,g.x0+2):a==='f'?near(I[i].filter(z=>z.k==='n'||z.k==='m'),cx):(v==='omalon'||v==='antikenoma')&&c!=='7a'?near(N,g.x0+4):near(N,cx);if(a==='o'&&e.o&&TWO.test(e.g)){if(cx>e.ox)e.o2=v;else{e.o2=e.o;e.o=v}e.gp='u';continue}if(a==='o')e.ox=cx;e[a]=v;
       if(a==='o')e.gp=has(k.down,c)?'d':'u';if(a==='t')e.tp=c==='49'||c==='91'?'d':'u';if(a==='f'&&e.k==='n'&&has(k.fdown,c))e.fp='d';if(a==='a'&&has(k.adown,c))e.ap='d'}
-    if(has(k.n3,c)){const e=near(N,cx);if(e.o)e.n3=1;hit=true}
+    if(has(k.r,c)){const e=near(N,cx);if(has(k.n3,c)&&e.o)e.n3=1;else e.r=k.r[c];hit=true}
     if(c==='76'&&k.iso){near(N,cx).iso='Π';hit=true}
     if(has(k.iso,c)){near(N,cx).iso=k.iso[c].replace('α','Μ');hit=true}
     if(has(k.yfen,c)){near(N,g.x0+3).y=k.yfen[c];hit=true}
@@ -68,7 +68,7 @@ function readPage(C,unk){const has=(o,c)=>Array.isArray(o)?o.includes(c):!!o&&c 
   return{lines:I.map((v,i)=>({y:L[i],items:v.sort((a,b)=>a.c-b.c)})),heads:heads.filter(h=>HEADMODE(h.c)),text}}
 const SYMDX=c=>-c.z*.1;
 async function importPDF(buf,tick){await loadPdfJs();const pdf=await pdfjsLib.getDocument({data:buf,isEvalSupported:false,disableFontFace:true,useSystemFonts:false}).promise,unk={n:0},fonts=new Set,docs=[];let chars=0,cur=null,poem=[],img=0,known=0;
-  const strip=e=>{const o={};for(const k of['k','n3','g','ly','p','s','id','x','d','t','tp','o','o2','gp','a','ap','f','fp','v','iso','y'])if(e[k]!=null&&e[k]!=='')o[k]=e[k];return o};
+  const strip=e=>{const o={};for(const k of['k','r','n3','g','ly','p','s','id','x','d','t','tp','o','o2','gp','a','ap','f','fp','v','iso','y'])if(e[k]!=null&&e[k]!=='')o[k]=e[k];return o};
   const start=(pg,mode,t,sub)=>{cur={page:pg,doc:{title:poemTitle(poem),sub:sub||'',mode:mode||'',tempo:t||'',set:{sg:'typo'},items:[]}};docs.push(cur);poem=[]};
   for(let i=1;i<=pdf.numPages;i++){if(tick?.(i,pdf.numPages))return null;const page=await pdf.getPage(i),C=await pageChars(page);page.cleanup();chars+=C.length;for(const c of C)if(c.f)fonts.add(c.f);
     if(C.img)img++;if(C.some(c=>SYMKEYS[c.f]))known++;if(i>=12&&!known&&img>=i-2){await pdf.destroy();return{docs:[],chars,scan:true,fonts:[],unknown:0}}const P=readPage(C,unk),hs=[...P.heads].sort((a,b)=>a.y-b.y);

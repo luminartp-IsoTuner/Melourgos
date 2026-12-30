@@ -18,13 +18,13 @@ button,input,select,textarea{font:inherit;color:inherit}button{cursor:pointer;to
 #bar button:disabled{opacity:.35}#bar button[aria-pressed=true]{background:#ffffff2b}
 #name{flex:1;justify-content:start!important;text-align:left;font-weight:600;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;display:block!important}
 #bar svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-#pdf{font-weight:700}
+#pdf{font-weight:700}@media(max-width:430px){#redo:disabled{display:none!important}#bar button{min-width:38px;padding:0 6px}}
 #view{flex:1;overflow:auto;overscroll-behavior:contain;position:relative}
 #view.pages{background:var(--pal);padding:12px}
 #view svg.pg{display:block;margin:0 auto;fill:currentColor}
 .pages svg.pg{background:#fff;color:#111;margin-bottom:12px!important;box-shadow:0 1px 6px #0004}
 .mv{cursor:pointer}.mv,.mv *{touch-action:none}.mv.on{cursor:grab}.mv.on rect{stroke:var(--gold);stroke-width:.5;stroke-dasharray:1.6 1.2}.pages .hit.on{fill:#ffe9b8}
-.hit{fill:transparent}.hit.on{fill:var(--sel)}.hit.rng{fill:color-mix(in srgb,var(--sel) 60%,transparent)}.caret{fill:var(--gold)}.warn{fill:var(--gold)}
+.hit{fill:transparent}.hit.on{fill:var(--sel)}.hit.pl{fill:color-mix(in srgb,var(--gold) 45%,transparent)}.hit.rng{fill:color-mix(in srgb,var(--sel) 60%,transparent)}.caret{fill:var(--gold)}.warn{fill:var(--gold)}
 #info{background:var(--pal);border-top:1px solid var(--line);display:flex;align-items:center;gap:6px;padding:5px 8px;overflow-x:auto;white-space:nowrap;font-size:14px;color:var(--mute);min-height:42px}
 #info>*{flex:none}#hint{background:var(--sel);border-top:1px solid var(--line);padding:7px 12px;font-size:15px;line-height:1.35;overflow-wrap:anywhere}
 #info b{color:var(--ink);font-weight:600}
@@ -71,7 +71,7 @@ dialog header button{background:none;border:0;height:44px;padding:0 12px}
 <style>@font-face{font-family:"GFS Didot";src:url(fonts/gfs-didot-greek-400-normal.woff2) format("woff2");unicode-range:U+0370-03FF;font-display:swap}@font-face{font-family:"GFS Didot";src:url(fonts/gfs-didot-greek-ext-400-normal.woff2) format("woff2");unicode-range:U+1F00-1FFF;font-display:swap}@font-face{font-family:"GFS Didot";src:url(fonts/gfs-didot-latin-400-normal.woff2) format("woff2");unicode-range:U+0000-00FF,U+2000-206F;font-display:swap}</style><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icons/favicon-64.png"><link rel="apple-touch-icon" href="icons/apple-touch-icon.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Μελουργός"><meta name="apple-mobile-web-app-status-bar-style" content="black"></head><body>
 <div id="bar"><button id="docs" aria-label="Οι παρτιτούρες μου"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button><button id="name">…</button>
 <button id="undo" aria-label="Αναίρεση"><svg viewBox="0 0 24 24"><path d="M8 5 3 10l5 5M3 10h11a6 6 0 0 1 0 12h-3"/></svg></button><button id="redo" aria-label="Επανάληψη"><svg viewBox="0 0 24 24"><path d="m16 5 5 5-5 5M21 10H10a6 6 0 0 0 0 12h3"/></svg></button>
-<button id="look" aria-label="Εμφάνιση"><svg viewBox="0 0 24 24"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="3"/><circle cx="8" cy="17" r="3"/></svg></button><button id="pages" aria-label="Προβολή σελίδων" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M6 3h9l4 4v14H6zM15 3v4h4"/></svg></button><button id="pdf">PDF</button></div>
+<button id="play" aria-label="Άκου τη μελωδία" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M7 5l12 7-12 7z"/></svg></button><button id="look" aria-label="Εμφάνιση"><svg viewBox="0 0 24 24"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="3"/><circle cx="8" cy="17" r="3"/></svg></button><button id="pages" aria-label="Προβολή σελίδων" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M6 3h9l4 4v14H6zM15 3v4h4"/></svg></button><button id="pdf">PDF</button></div>
 <div id="nag" role="status" hidden></div>
 <div id="view" tabindex="0"></div>
 <div id="hint" role="status" hidden></div>

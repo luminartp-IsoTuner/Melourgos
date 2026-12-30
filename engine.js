@@ -14,9 +14,9 @@ oligonElafron:[-2],petastiElafron:[-2],elafronApostrofos:[-3],oligonElafronApost
 oligonIsonKentimata:[0,1],isonApostrofos:[0,-1],oligonApostrofosKentimata:[-1,1],oligonYporroiKentimata:[-1,-1,1],oligonRunningElafronKentimata:[-1,-1,1],oligonElafronKentimata:[-2,1],oligonElafronApostrofosKentimata:[-3,1],oligonChamiliKentimata:[-4,1],
 mix5:[-5,1],mix6:[-6,1],mix7:[-7,1],mix8:[-8,1],mix9:[-9,1],mix10:[-10,1]};
 const MODES={
-m1:{n:'Πρώτος, Πα',p:1,g:'dia'},m1k:{n:'Πρώτος, Κε',p:5,g:'dia'},m2:{n:'Δεύτερος, Δι',p:4,g:'soft',r:4},m2v:{n:'Δεύτερος, Βου',p:2,g:'soft',r:2},m3:{n:'Τρίτος, Γα',p:3,g:'enhd'},
+m1:{n:'Πρώτος, Πα',p:1,g:'dia'},m1k:{n:'Πρώτος, Κε',p:5,g:'dia'},m2:{n:'Δεύτερος, Δι',p:4,g:'soft',r:4},m2v:{n:'Δεύτερος, Βου',p:2,g:'soft',r:4},m3:{n:'Τρίτος, Γα',p:3,g:'enhd'},
 m4:{n:'Τέταρτος, Βου',p:2,g:'dia'},m4pa:{n:'Τέταρτος, Πα',p:1,g:'dia'},m4p:{n:'Τέταρτος, Δι',p:4,g:'dia'},leg:{n:'Λέγετος, Βου',p:2,g:'dia'},
-p1:{n:'Πλ. του πρώτου, Πα',p:1,g:'dia'},p2:{n:'Πλ. του δευτέρου, Πα',p:1,g:'hard',r:1},p2v:{n:'Πλ. του δευτέρου, Βου',p:2,g:'soft',r:2},vg:{n:'Βαρύς, Γα',p:3,g:'enhd'},vz:{n:'Βαρύς, Ζω',p:-1,g:'dia'},p4:{n:'Πλ. του τετάρτου, Νη',p:0,g:'dia'}};
+p1:{n:'Πλ. του πρώτου, Πα',p:1,g:'dia'},p2:{n:'Πλ. του δευτέρου, Πα',p:1,g:'hard',r:1},p2v:{n:'Πλ. του δευτέρου, Βου',p:2,g:'soft',r:4},vg:{n:'Βαρύς, Γα',p:3,g:'enhd'},vz:{n:'Βαρύς, Ζω',p:-1,g:'dia'},p4:{n:'Πλ. του τετάρτου, Νη',p:0,g:'dia'}};
 /** mode of a score; without an opening martyria only the first note counts */
 const modeOf=doc=>MODES[doc.mode]||{n:'Χωρίς αρκτική μαρτυρία',p:doc.p0||0,g:'dia'};
 const TEMPI={t1:'Βραδεία',t2:'Μέση',t3:'Μέτρια',t4:'Ταχεία',t5:'Χύμα',t6:'Αργόν και γοργόν',t7:'Χύμα παρεστιγμένο'};
@@ -32,10 +32,40 @@ function signAt(p,st){
 function afterFthora(f,p,st){
   if(f in FTH){const s=FTH[f]-p;return{g:'dia',s:mod(s,7)?s:0}}
   switch(f){case'fthoraSoftChromaticDi':return{g:'soft',r:p};case'fthoraSoftChromaticKe':return{g:'soft',r:p-1};
-    case'fthoraHardChromaticPa':return{g:'hard',r:p};case'fthoraHardChromaticDi':return{g:'hard',r:p-1};case'fthoraEnharmonic':return{g:'enh',r:p}}
+    case'fthoraHardChromaticPa':return{g:'hard',r:p};case'fthoraHardChromaticDi':return{g:'hard',r:p-3};case'fthoraEnharmonic':return{g:'enh',r:p};case'chroaZygos':case'chroaKliton':case'chroaSpathi':return{...st,c:f,cp:p}}
   return st}
 /** the note after every item, and the genus that holds there */
 function walk(doc){const m=modeOf(doc);let p=m.p,st={g:m.g,r:m.r};return doc.items.map(e=>{if(e.k==='n'){for(const d of STEPS[e.g]||[])p+=d;if(e.f)st=afterFthora(e.f,/unningElafron$/.test(e.g)?p+1:p,st)}else if(e.k==='am'){const q=MODES[e.id];p=q.p;st={g:q.g,r:q.r}}else if(e.k==='m'&&e.f)st=afterFthora(e.f,e.p??p,st);return{p,st}})}
+
+/* ---------- sounding: intervals in moria (Επιτροπή 1881) and the length of every note in beats ---------- */
+const IVAL={dia:[12,10,8,12,12,10,8],enhd:[12,12,6,12,12,6,12],soft:[8,14,8,8,14,8,12],hard:[6,20,4,12,6,20,4],enh:[12,12,6]},
+CHROA={chroaZygos:{'-1':4,'-2':16,'-3':4,'-4':18},chroaKliton:{'-1':4,'-2':12,'-3':14},chroaSpathi:{'-2':20,'-1':4,'0':4,'1':14}};
+/** from p to the note above it */
+const stepUp=(p,st)=>{const c=st.c&&CHROA[st.c][p-st.cp];if(c)return c;const T=IVAL[st.g]||IVAL.dia;return T[mod(st.g==='dia'?p+(st.s||0):st.g==='enhd'?p:p-st.r,T.length)]};
+const dist=(a,b,st)=>{let s=0;for(let q=a;q<b;q++)s+=stepUp(q,st);for(let q=b;q<a;q++)s-=stepUp(q,st);return s};
+// how a beat is shared: the note before, the note with the sign, the ones after it
+const SHARE={gorgonAbove:[1/2,1/2],gorgonDottedLeft:[2/3,1/3],gorgonDottedRight:[1/3,2/3],digorgon:[1/3,1/3,1/3],digorgonDotted:[1/2,1/4,1/4],digorgonDotted1:[1/4,1/2,1/4],digorgonDottedRight:[1/4,1/4,1/2],trigorgon:[1/4,1/4,1/4,1/4],trigorgonDottedLeft:[.4,.2,.2,.2],trigorgonDotted1:[.2,.4,.2,.2],trigorgonDotted2:[.2,.2,.4,.2],trigorgonDottedRight:[.2,.2,.2,.4]},HOLD={argon:1,imidiargon:2,diargon:3},DOTS={apli:1,dipli:2,tripli:3,tetrapli:4};
+/** every sounding note: item, step, height in moria over the middle Νη, beats, and the ison under it */
+function timeline(doc){const m=modeOf(doc),out=[],W=walk(doc),HALF=SHARE.gorgonAbove;let p=m.p,st={g:m.g,r:m.r},M=dist(0,p,{g:'dia'}),q=[];
+  const push=(ev,F,ext)=>{const pv=out[out.length-1];if(F&&pv){pv.dur=Math.max(.05,pv.dur-(1-F[0]));ev.dur=F[1]+ext;q=F.slice(2)}else ev.dur=(q.length?q.shift():1)+ext;out.push(ev)};
+  doc.items.forEach((e,i)=>{
+    if(e.k==='am'){const a=MODES[e.id];p=a.p;st={g:a.g,r:a.r};M=dist(0,p,{g:'dia'});q=[];return}
+    if(e.k==='rest'){const pv=out[out.length-1];if(e.id==='breath'){if(pv)pv.br=1}else{q=[];out.push({i,j:0,p,m:M,rest:1,dur:+e.id.slice(-1)||1})}return}
+    if(e.k==='m'){if(e.f)st=W[i].st;return}if(e.k!=='n')return;
+    const S=STEPS[e.g],L=S.length-1,two=/^oligon.+Kentimata$/.test(e.g),run=/unningElafron/.test(e.g),F=S.map(()=>null),hold=HOLD[e.o]||0,sh=SHARE[e.o];
+    if(run)F[0]=HALF;if(hold&&L)F[0]=HALF;if(sh)F[e.o2?0:two||e.g==='oligonKentimata'||e.g==='oligonKentimataAbove'?L:0]=sh;if(e.o2&&SHARE[e.o2])F[L]=SHARE[e.o2];
+    const alt=e.a?(/^diesis/.test(e.a)?1:-1)*(+e.a.slice(-1)||6):0,ext=(e.t?1:0)+(DOTS[e.d]||0)+hold+(e.s==='koronis'?1:0);
+    S.forEach((d,j)=>{M+=dist(p,p+d,st);p+=d;push({i,j,p,m:M+(j===L?alt:0),br:j===L&&e.s==='stavros'?1:0},F[j],j===L?ext:0)});
+    if(e.f){const at=/unningElafron$/.test(e.g)?p+1:p;st=afterFthora(e.f,at,st)}
+    const is=isonAt(doc,i,W);for(let k=out.length-1;k>=0&&out[k].i===i;k--)out[k].iso=is.follow?null:is.notes.map(n=>M+dist(p,n,st))});
+  let t=0;for(const e of out){e.at=t;t+=e.dur}return out}
+/** beats between the barlines around item i */
+function measureAt(doc,i,TL=timeline(doc)){const I=doc.items,wall=e=>e.k==='bar'||e.k==='am'||(e.k==='br'&&e.p);let a=i,b=i;while(a>0&&!wall(I[a-1]))a--;while(b<I.length-1&&!wall(I[b+1]))b++;return Math.round(TL.filter(e=>e.i>=a&&e.i<=b).reduce((s,e)=>s+e.dur,0)*100)/100}
+/** a barline every n beats, from an item on; a note that sounds over the line keeps it away */
+function autoBars(doc,from,n){const TL=timeline(doc),I=doc.items,cut=[];let t0=null,due=n,miss=0;for(const e of TL){if(e.i<from)continue;if(e.j)continue;
+    const fresh=I.slice(cut.last??from,e.i).some(x=>x.k==='am'||(x.k==='br'&&x.p));cut.last=e.i;if(t0==null||fresh){t0=e.at;due=n;continue}
+    const t=e.at-t0;while(t>due+1e-6){due+=n;miss++}if(Math.abs(t-due)<1e-6){if(I[e.i-1]?.k!=='bar')cut.push(e.i);due+=n}}
+  return{at:[...cut],miss}}
 
 /* ---------- spelling hints, after the «106 κανόνες ορθογραφίας» ---------- */
 const down=e=>e&&e.k==='n'&&STEPS[e.g][0]<0,one=e=>!e.t&&!e.d,isPet=e=>e.g.startsWith('petasti');
@@ -111,7 +141,7 @@ function buildNeume(e,next){const parts=[],sky=new Sky,put=(id,x,y,r)=>{parts.pu
   let nt=sky.top,lo=sky.bot;const im=e.mv?.i||[0,0],iy=nt-46+im[1];
   // signs moved by hand: only they move, everything around them stays
   if(e.mv)for(const p of parts){const m=e.mv[p.r];if(m){p.x+=m[0];p.y+=m[1];nt=Math.min(nt,p.y+NEUMES[p.id][1]);lo=Math.max(lo,p.y+NEUMES[p.id][2])}}
-  return{parts,iso:e.iso?{s:e.iso,x:im[0],y:iy}:null,x0:sky.x0,x1:sky.x1,top:e.iso?Math.min(nt,iy-170):nt,bot:lo,c:main+c}}
+  return{parts,iso:e.iso?{s:e.iso,x:im[0],y:iy}:null,x0:sky.x0,x1:sky.x1,foot:e.r?{s:e.r,y:nt-46}:null,top:Math.min(nt,e.iso?iy-170:nt,e.r?nt-216:nt),bot:lo,c:main+c}}
 function buildMartyria(p,sg,f){const parts=[],sky=new Sky,put=(id,x,y)=>{parts.push({id,x,y,r:'m'});sky.add(id,x,y)};
   const L=LK[mod(p,7)],g=NEUMES[L],s=NEUMES['s'+sg],low=p<=-2;put(L,-g[0]/2,0);
   if(p>=6)put('prime',g[0]/2+18,g[1]-8-NEUMES.prime[1]);
@@ -122,7 +152,7 @@ function buildOther(id){const g=NEUMES[id];return{parts:[{id,x:0,y:0,r:'z'}],x0:
 function buildTempo(id){const g=NEUMES[id],k=1,y=-g[2]*k+40;return{parts:[{id,x:0,y,r:'z',k}],x0:0,x1:g[0]*k,top:y+g[1]*k,bot:y+g[2]*k,c:g[0]*k/2}}
 /* ---------- page layout: everything in mm, the same for screen and PDF ---------- */
 const PAPER={A4:[210,297,16],A5:[148,210,11]};
-const DEF={size:100,lyr:100,gap:100,line:100,bold:0,slant:0,paper:'A4',cont:1,tones:0,hints:1,tit:100,inz:100,ft:'didot',fl:'didot',ini:'',orn:'',sg:'typo',pn:'',pn0:1,ch:'',cm:'',cf:'',ci:'',cx:'',co:'',ca:''};
+const DEF={size:100,lyr:100,gap:100,line:100,bold:0,slant:0,paper:'A4',cont:1,tones:0,hints:1,tit:100,inz:100,ft:'didot',fl:'didot',ini:'',orn:'',sg:'typo',pn:'',pn0:1,hd:'',ch:'',cm:'',cf:'',ci:'',cx:'',co:'',ca:''};
 /* hands: the same signs in another writing */
 const HANDS={typo:{n:'Τυπογραφική'},'':{n:'Βασική',L:NEUMES},agio:{n:'Αγιορείτικη'},cheir:{n:'Χειρόγραφη'},lepti:{n:'Λεπτή'},kalami:{n:'Καλάμι'},palaia:{n:'Παλαιά έντυπα'},strongyli:{n:'Στρογγυλή'}};
 function SIGNS(n,L){HANDS[n].L=L}
@@ -155,6 +185,8 @@ function bigSet(doc,LYR){const big=new Set,I=doc.items,any=I.some((e,i)=>e.big&&
 /* colours: opening martyries, martyries, fthores and alterations, ison, expression, gorga, initials */
 const COLS={ch:'Αρκτική μαρτυρία και αγωγή',cm:'Μαρτυρίες',cf:'Φθορές και αλλοιώσεις',ci:'Ίσο',cx:'Σημεία έκφρασης',co:'Γοργά και αργά',ca:'Αρχιγράμματα'},CROLE={f:'cf',a:'cf',x:'cx',o:'co'};
 const PNUM={'':'Αυτόματα: κάτω στη μέση',no:'Χωρίς αρίθμηση',bm:'Κάτω στη μέση',br:'Κάτω δεξιά',bl:'Κάτω αριστερά',bo:'Κάτω έξω (σαν βιβλίο)',tm:'Πάνω στη μέση',tr:'Πάνω δεξιά',tl:'Πάνω αριστερά',to:'Πάνω έξω (σαν βιβλίο)'};
+/** running head: small text over a thin line */
+function head(p,s,W,mg,al){let z=3.4;while(textW(s,z)>W-2*mg&&z>2)z-=.1;const w=textW(s,z),y=mg*.62;p.ops.push({t:'x',s,x:al==='l'?mg:al==='r'?W-mg-w:W/2-w/2,y,z},{t:'l',x1:mg,x2:W-mg,y:y+1.5,w:.12})}
 function layout(doc,opt={}){
   const S={...DEF,...doc.set};THICK=S.bold;setHand(S.sg);const paged=!opt.width,[pw,ph,mg0]=PAPER[S.paper],W=opt.width||pw,mg=opt.width?4:mg0,IW=W-2*mg,K=.0188*S.size/100,Z=5.1*S.lyr/100*FK(S.fl),GAP=3.1*S.gap/100;
   const st=walk(doc),LYR=lyrics(doc),pages=[];let pg={w:W,h:ph,ops:[]},y=mg;pages.push(pg);
@@ -197,10 +229,12 @@ function layout(doc,opt={}){
         if(pv?.het){const w=NEUMES.heteron[0]*K,a=pv.cx-(pv.b.x1-pv.b.x0)*K*.25,d=q.cx+1-a;if(d>w*.7&&d<w*2.6){pv.het.x=a;pv.het.sx=d/w}}
         if(pv?.e.y){const lo=pv.e.y===2,id=lo?'yfenBelow':'yfenAbove',g=NEUMES[id],w=g[0]*K,d=q.cx-pv.cx,ty=lo?Math.max(pv.b.bot,q.b.bot)+24-g[1]:Math.min(pv.b.top,q.b.top)-24-g[2];op({t:'g',id,x:pv.cx,y:y0+ty*K,k:K,sx:d/w,i:pv.i,yb:0,r:'m'})}}
       if(q.b.iso){const z=235*K,w=textW(q.b.iso.s,z);op({t:'x',s:q.b.iso.s,x:x+q.l-w/2+(q.b.iso.x||0)*K,y:y0+q.b.iso.y*K,z,i:q.i,b:1,c:CC('ci')})}
+      if(q.b.foot){const z=235*K,w=textW(q.b.foot.s,z);op({t:'x',s:q.b.foot.s,x:x+q.l-w/2-(q.b.iso?w*1.7:0),y:y0+q.b.foot.y*K,z,i:q.i,b:1,c:CC('co')})}
       if(q.ly)op({t:'x',s:q.ly,x:x+q.l-q.lw/2,y:LY,z:Z,i:q.i,ft:FL});
       x+=q.w+g}
     y+=h+3.4*S.line/100+1.2+(par?6:0)}
   if(!paged)pg.h=y+10;
+  if(paged&&S.hd)pages.slice(1).forEach(p=>head(p,S.hd,W,mg,S.pn==='tm'||S.pn==='tl'?'r':S.pn?.[0]==='t'?'l':'m'));
   if(paged&&S.pn!=='no'&&(S.pn||pages.length>1))pages.forEach((p,i)=>{const n=i+(S.pn0||1),s=String(n),w=textW(s,3.6),[v,a]=S.pn in PNUM&&S.pn?S.pn:'bm',side=a==='o'?(n%2?'r':'l'):a;p.ops.push({t:'x',s,x:side==='r'?W-mg-w:side==='l'?mg:W/2-w/2,y:v==='t'?mg*.62:ph-mg*.5,z:3.6})});
   return{pages,S,st}}
 
@@ -216,23 +250,40 @@ function pathOps(d){let o='',x=0,y=0;const re=/([Mlqcz])([^Mlqcz]*)/g;let m;
   return o}
 async function deflate(s){const b=new TextEncoder().encode(s);if(typeof CompressionStream==='undefined')return[b,''];
   const r=new Response(new Blob([b]).stream().pipeThrough(new CompressionStream('deflate')));return[new Uint8Array(await r.arrayBuffer()),'/Filter/FlateDecode']}
-async function makePDF(doc){const{pages,S}=layout(doc),NE=NEUMES,U=72/25.4,objs=[],enc=new TextEncoder(),names=new Map,add=v=>objs.push(v);
+async function makePDF(doc){const L=layout(doc);return writePDF([{pages:L.pages,S:L.S,NE:NEUMES}],doc.title||'')}
+/** segs: laid out pieces, each with its own hand and pen; marks: [title, page] for the bookmarks */
+async function writePDF(segs,title,marks=[]){const U=72/25.4,objs=[],enc=new TextEncoder(),names=new Map,add=v=>objs.push(v);
   add(null);add(null);   // 1 catalog, 2 pages
-  const bold=S.bold,use=async(key,d,stroke)=>{if(!names.has(key)){const n='F'+names.size;names.set(key,[n,0]);const[b,f]=await deflate((stroke?`${stroke} w 1 j `:'')+pathOps(d)+(stroke?'B*':'f*'));names.get(key)[1]=add([`<</Type/XObject/Subtype/Form/BBox[-3000 -3000 6000 6000]${f}/Length ${b.length}>>`,b])}return names.get(key)[0]};
-  const kids=[],tan=Math.tan(S.slant*Math.PI/180);
-  for(const p of pages){let s='0 g 0 G\n';const Y=v=>num((p.h-v)*U),used=new Set;
+  const use=async(key,d,stroke)=>{if(!names.has(key)){const n='F'+names.size;names.set(key,[n,0]);const[b,f]=await deflate((stroke?`${stroke} w 1 j `:'')+pathOps(d)+(stroke?'B*':'f*'));names.get(key)[1]=add([`<</Type/XObject/Subtype/Form/BBox[-3000 -3000 6000 6000]${f}/Length ${b.length}>>`,b])}return names.get(key)[0]};
+  const kids=[],links=[];
+  for(const{pages,S,NE}of segs){const bold=S.bold,tan=Math.tan(S.slant*Math.PI/180),hk=(S.sg||'')+bold+'_';for(const p of pages){let s='0 g 0 G\n';const Y=v=>num((p.h-v)*U),used=new Set;
     const rgb=c=>{const v=[1,3,5].map(i=>num(parseInt(c.slice(i,i+2),16)/255)).join(' ');return`q ${v} rg ${v} RG\n`};
-    for(const o of p.ops){if(o.c)s+=rgb(o.c);if(o.t==='g'){const n=await use('g'+o.id,NE[o.id][3],o.i<0?0:bold);used.add(n);const k=o.k*U,sl=o.i<0||o.r==='m'?0:tan;s+=`q ${num(k*(o.sx||1))} 0 ${num(k*sl)} ${num(k)} ${num((o.x-(o.yb||0)*sl)*U)} ${Y(o.y)} cm /${n} Do Q\n`}
+    for(const o of p.ops){if(o.c)s+=rgb(o.c);if(o.t==='g'){const n=await use('g'+hk+o.id,NE[o.id][3],o.i<0?0:bold);used.add(n);const k=o.k*U,sl=o.i<0||o.r==='m'?0:tan;s+=`q ${num(k*(o.sx||1))} 0 ${num(k*sl)} ${num(k)} ${num((o.x-(o.yb||0)*sl)*U)} ${Y(o.y)} cm /${n} Do Q\n`}
       else if(o.t==='x'){let x=o.x;for(const ch of o.s){const L=GL(o.ft,ch);if(L[1]){const n=await use((o.b?'b':'t')+(FACES[o.ft]?.L||FACES[o.ft]?.src?o.ft:'didot')+'/'+ch,L[1],o.b?22:0);used.add(n);const k=o.z/1000*U;s+=`q ${num(k)} 0 0 ${num(k)} ${num(x*U)} ${Y(o.y)} cm /${n} Do Q\n`}x+=L[0]*o.z/1000}}
       else if(o.t==='l')s+=`${num(o.w*U)} w ${num(o.x1*U)} ${Y(o.y)} m ${num(o.x2*U)} ${Y(o.y)} l S\n`;if(o.c)s+='Q\n'}
     const[b,f]=await deflate(s),c=add([`<<${f}/Length ${b.length}>>`,b]);const res=[...names.values()].filter(v=>used.has(v[0])).map(v=>`/${v[0]} ${v[1]} 0 R`).join('');
-    kids.push(add(`<</Type/Page/Parent 2 0 R/MediaBox[0 0 ${num(p.w*U)} ${num(p.h*U)}]/Contents ${c} 0 R/Resources<</XObject<<${res}>>>>>>`))}
-  objs[0]='<</Type/Catalog/Pages 2 0 R>>';objs[1]=`<</Type/Pages/Count ${kids.length}/Kids[${kids.map(k=>k+' 0 R').join(' ')}]>>`;
-  const hex='FEFF'+[...Array((doc.title||'').length)].map((_,i)=>doc.title.charCodeAt(i).toString(16).padStart(4,'0')).join('').toUpperCase(),info=add(`<</Title<${hex}>/Producer(IsoTuner)>>`);
+    if(p.links)links.push([kids.length,p]);kids.push(add(`<</Type/Page/Parent 2 0 R/MediaBox[0 0 ${num(p.w*U)} ${num(p.h*U)}]/Contents ${c} 0 R/Resources<</XObject<<${res}>>>>>>`))}}
+  const hexOf=s=>'FEFF'+[...Array(s.length)].map((_,i)=>s.charCodeAt(i).toString(16).padStart(4,'0')).join('').toUpperCase();
+  for(const[k,p]of links){const A=p.links.filter(l=>kids[l.to]).map(l=>`<</Type/Annot/Subtype/Link/Border[0 0 0]/Rect[${num(l.x*U)} ${num((p.h-l.y-l.h)*U)} ${num((l.x+l.w)*U)} ${num((p.h-l.y)*U)}]/Dest[${kids[l.to]} 0 R/Fit]>>`).join('');objs[kids[k]-1]=objs[kids[k]-1].replace(/>>$/,`/Annots[${A}]>>`)}
+  let ol='';if(marks.length){const root=objs.length+1;add(`<</Type/Outlines/First ${root+1} 0 R/Last ${root+marks.length} 0 R/Count ${marks.length}>>`);marks.forEach(([t,k],i)=>add(`<</Title<${hexOf(t)}>/Parent ${root} 0 R/Dest[${kids[k]} 0 R/Fit]${i?`/Prev ${root+i} 0 R`:''}${i<marks.length-1?`/Next ${root+i+2} 0 R`:''}>>`));ol=`/Outlines ${root} 0 R/PageMode/UseOutlines`}
+  objs[0]=`<</Type/Catalog/Pages 2 0 R${ol}>>`;objs[1]=`<</Type/Pages/Count ${kids.length}/Kids[${kids.map(k=>k+' 0 R').join(' ')}]>>`;
+  const info=add(`<</Title<${hexOf(title)}>/Producer(IsoTuner)>>`);
   const out=[];let len=0;const w=v=>{const b=typeof v==='string'?enc.encode(v):v;out.push(b);len+=b.length};const off=[];w('%PDF-1.5\n%\u00e2\u00e3\n');
   objs.forEach((o,i)=>{off.push(len);w(`${i+1} 0 obj\n`);if(Array.isArray(o)){w(o[0]+'\nstream\n');w(o[1]);w('\nendstream')}else w(o);w('\nendobj\n')});
   const x=len;w(`xref\n0 ${objs.length+1}\n0000000000 65535 f \n`+off.map(v=>String(v).padStart(10,'0')+' 00000 n \n').join('')+`trailer\n<</Size ${objs.length+1}/Root 1 0 R/Info ${info} 0 R>>\nstartxref\n${x}\n%%EOF`);
   return new Blob(out,{type:'application/pdf'})}
+
+/* ---------- books: many scores in one PDF, with a cover, contents and running heads ---------- */
+async function makeBook(bk,docs){const[W,H,mg]=PAPER[bk.paper]||PAPER.A4,segs=[],plainS={...DEF,sg:''},pageOf=()=>({w:W,h:H,ops:[]}),front=[],k=W/210,mid=(p,s,z,y)=>{while(textW(s,z)>W-2*mg&&z>3)z-=.2;p.ops.push({t:'x',s,x:W/2-textW(s,z)/2,y,z})};
+  if(bk.cover){const p=pageOf();mid(p,bk.title||'Χωρίς τίτλο',16*k,H*.4);p.ops.push({t:'l',x1:W/2-22*k,x2:W/2+22*k,y:H*.4+9*k,w:.25});if(bk.sub)mid(p,bk.sub,7*k,H*.4+20*k);front.push(p);if(bk.toc)front.push(pageOf())}
+  const Z=4.8*Math.max(.8,k),LH=Z*1.75,y1=mg+22*k,per=Math.max(1,Math.floor((H-mg-6-y1)/LH)),nT=bk.toc?Math.ceil(docs.length/per):0,T=[];for(let i=0;i<nT;i++){const p=pageOf();p.links=[];if(!i)mid(p,'Περιεχόμενα',9*k,mg+9*k);T.push(p);front.push(p)}
+  if(front.length%2&&(bk.cover||nT))front.push(pageOf());
+  segs.push({pages:front,S:plainS,NE:NEUMES});let n=front.length;const marks=[];
+  for(const d of docs){const L=layout({...d,set:{...d.set,paper:bk.paper||'A4',pn:'no',hd:''}});marks.push([d.title||'Χωρίς τίτλο',n]);
+    L.pages.forEach((p,i)=>{const no=n+1,s=String(no),w=textW(s,3.6),odd=no%2;p.ops.push({t:'x',s,x:bk.pn==='m'?W/2-w/2:odd?W-mg-w:mg,y:H-mg*.5,z:3.6});if(bk.hd&&i)head(p,odd?(d.title||bk.title||''):(bk.title||d.title||''),W,mg,odd?'r':'l');n++});segs.push({pages:L.pages,S:L.S,NE:NEUMES})}
+  marks.forEach(([t,pg],i)=>{const p=T[Math.floor(i/per)];if(!p)return;const y=y1+(i%per)*LH,s=String(pg+1),w=textW(s,Z);let z=t;const room=W-2*mg-w-6;if(textW(z,Z)>room){while(z.length>4&&textW(z+'…',Z)>room)z=z.slice(0,-1).trimEnd();z+='…'}
+    p.ops.push({t:'x',s:z,x:mg,y,z:Z},{t:'x',s,x:W-mg-w,y,z:Z});const dw=textW('.',Z)*1.9;for(let x=W-mg-w-2-dw;x>mg+textW(z,Z)+2;x-=dw)p.ops.push({t:'x',s:'.',x,y,z:Z});p.links.push({x:mg,y:y-Z,w:W-2*mg,h:LH,to:pg})});
+  return{blob:await writePDF(segs,bk.title||'Βιβλίο',marks),pages:n}}
 
 /* ---------- Greek syllables ---------- */
 const plain=c=>c.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/ς/g,'σ');
