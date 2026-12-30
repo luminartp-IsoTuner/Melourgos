@@ -331,10 +331,10 @@ function layout(doc,opt={}){
 const num=v=>String(+v.toFixed(3));
 function pathOps(d){let o='',x=0,y=0;const re=/([Mlqcz])([^Mlqcz]*)/g;let m;
   while(m=re.exec(d)){const c=m[1],a=m[2].trim()?m[2].trim().split(/[ ,]+/).map(Number):[];
-    if(c==='M'){x=a[0];y=a[1];o+=`${x} ${-y} m\n`}
-    else if(c==='l')for(let i=0;i<a.length;i+=2){x+=a[i];y+=a[i+1];o+=`${x} ${-y} l\n`}
+    if(c==='M'){x=a[0];y=a[1];o+=`${num(x)} ${num(-y)} m\n`}
+    else if(c==='l')for(let i=0;i<a.length;i+=2){x+=a[i];y+=a[i+1];o+=`${num(x)} ${num(-y)} l\n`}
     else if(c==='q')for(let i=0;i<a.length;i+=4){const cx=x+a[i],cy=y+a[i+1],ex=x+a[i+2],ey=y+a[i+3];o+=[x+(cx-x)*2/3,-(y+(cy-y)*2/3),ex+(cx-ex)*2/3,-(ey+(cy-ey)*2/3),ex,-ey].map(v=>+v.toFixed(1)).join(' ')+' c\n';x=ex;y=ey}
-    else if(c==='c')for(let i=0;i<a.length;i+=6){o+=[x+a[i],-(y+a[i+1]),x+a[i+2],-(y+a[i+3]),x+a[i+4],-(y+a[i+5])].join(' ')+' c\n';x+=a[i+4];y+=a[i+5]}
+    else if(c==='c')for(let i=0;i<a.length;i+=6){o+=[x+a[i],-(y+a[i+1]),x+a[i+2],-(y+a[i+3]),x+a[i+4],-(y+a[i+5])].map(num).join(' ')+' c\n';x+=a[i+4];y+=a[i+5]}
     else o+='h\n'}
   return o}
 async function deflate(s){const b=new TextEncoder().encode(s);if(typeof CompressionStream==='undefined')return[b,''];
