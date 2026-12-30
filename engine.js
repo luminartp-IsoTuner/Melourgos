@@ -50,7 +50,7 @@ function timeline(doc){const m=modeOf(doc),out=[],W=walk(doc),HALF=SHARE.gorgonA
   const push=(ev,F,ext)=>{const pv=out[out.length-1];if(F&&pv){pv.dur=Math.max(.05,pv.dur-(1-F[0]));ev.dur=F[1]+ext;q=F.slice(2)}else ev.dur=(q.length?q.shift():1)+ext;out.push(ev)};
   doc.items.forEach((e,i)=>{
     if(e.k==='am'){const a=MODES[e.id];p=a.p;st={g:a.g,r:a.r};M=dist(0,p,{g:'dia'});q=[];return}
-    if(e.k==='rest'){const pv=out[out.length-1];if(e.id==='breath'){if(pv)pv.br=1}else{q=[];out.push({i,j:0,p,m:M,rest:1,dur:+e.id.slice(-1)||1})}return}
+    if(e.k==='rest'){const pv=out[out.length-1];if(e.id==='breath'||e.id==='stavros'){if(pv)pv.br=1}else{q=[];out.push({i,j:0,p,m:M,rest:1,dur:+e.id.slice(-1)||1})}return}
     if(e.k==='m'){if(e.f)st=W[i].st;return}if(e.k!=='n')return;
     const S=STEPS[e.g],L=S.length-1,two=/^oligon.+Kentimata$/.test(e.g),run=/unningElafron/.test(e.g),F=S.map(()=>null),hold=HOLD[e.o]||0,sh=SHARE[e.o];
     if(run)F[0]=HALF;if(hold&&L)F[0]=HALF;if(sh)F[e.o2?0:two||e.g==='oligonKentimata'||e.g==='oligonKentimataAbove'?L:0]=sh;if(e.o2&&SHARE[e.o2])F[L]=SHARE[e.o2];
@@ -104,7 +104,7 @@ const bareText=s=>s.normalize('NFD').replace(/[\u0300-\u0307\u0309-\u036f]/g,'')
 function lyrics(doc){const o=heldLyrics(doc);return doc.set?.tones?o:o.map(bareText)}
 function heldLyrics(doc){const I=doc.items,out=I.map(e=>e.ly||'');if((doc.set?.cont??1)===0)return out;
   for(let i=0;i<I.length;i++){if(!I[i].ly)continue;const h=splitHeld(I[i].ly);if(!h)continue;const run=[],ends=/[.,;·:!]\s*$/.test(I[i].ly);
-    for(let j=i+1;j<I.length;j++){const e=I[j];if(e.k==='n'){if(e.ly)break;run.push(j)}else if(e.k==='am'||(e.k==='br'&&e.p)||(e.k==='rest'&&e.id!=='breath')||(e.k==='m'&&ends))break}
+    for(let j=i+1;j<I.length;j++){const e=I[j];if(e.k==='n'){if(e.ly)break;run.push(j)}else if(e.k==='am'||(e.k==='br'&&e.p)||(e.k==='rest'&&e.id!=='breath'&&e.id!=='stavros')||(e.k==='m'&&ends))break}
     if(!run.length)continue;out[i]=h.first;run.forEach((j,n)=>out[j]=h.vow+(n===run.length-1?h.coda:''))}
   return out}
 
@@ -225,7 +225,7 @@ function layout(doc,opt={}){
     const cap=big.has(i)?capOf(i):null,ly=e.k==='n'?(cap?[...LYR[i]].slice(1).join('').normalize('NFC'):LYR[i]):'',lw=ly?textW(ly,Z,FL):0,l=Math.max((b.c-b.x0)*K,lw/2),r=Math.max((b.x1-b.c)*K,lw/2);return{i,e,b,l,r,w:l+r,lw,ly,cap}});
   // lines: a martyria, a rest or a barline never starts one
   const lines=[];let cur=[],cw=0;const flush=end=>{if(cur.length)lines.push({c:cur,end});cur=[];cw=0};
-  const units=[];for(const q of B){const u=units[units.length-1];if(!q.br&&u&&!u.br&&(q.e.k==='m'||q.e.k==='bar'||q.e.id==='breath'))u.q.push(q);else units.push({q:[q],br:q.br})}
+  const units=[];for(const q of B){const u=units[units.length-1];if(!q.br&&u&&!u.br&&(q.e.k==='m'||q.e.k==='bar'||q.e.id==='breath'||q.e.id==='stavros'))u.q.push(q);else units.push({q:[q],br:q.br})}
   if(S.neat){let par=[];const close=br=>{const L=par.length?breakLines(par,IW,GAP):[];L.forEach((u,i)=>lines.push({c:u.flatMap(x=>x.q),end:i===L.length-1}));if(br){if(L.length)lines[lines.length-1].c.push(br);else lines.push({c:[br],end:true})}par=[]};
     for(const u of units){if(u.q[0].am){close();lines.push({c:[],end:true,am:u.q[0]});continue}if(u.br){close(u.q[0]);continue}if(u.q[0].cap&&par.length)close();par.push(u)}close()}
   else for(const u of units){if(u.q[0].am){flush(true);lines.push({c:[],end:true,am:u.q[0]});continue}if(u.br){cur.push(u.q[0]);flush(true);continue}const cp=u.q.find(q=>q.cap);if(cp){if(cur.length)flush(true);cw=cp.cap.w}const w=u.q.reduce((s,q)=>s+q.w,0)+GAP*(u.q.length-1);if(cur.length&&cw+GAP+w>IW)flush(false);cw+=(cur.length?GAP:0)+w;cur.push(...u.q)}
@@ -243,7 +243,7 @@ function layout(doc,opt={}){
         if(pv?.het){const w=NEUMES.heteron[0]*K,a=pv.cx-(pv.b.x1-pv.b.x0)*K*.25,d=q.cx+1-a;if(d>w*.7&&d<w*2.6){pv.het.x=a;pv.het.sx=d/w}}
         if(pv?.e.y){const lo=pv.e.y===2,id=lo?'yfenBelow':'yfenAbove',g=NEUMES[id],w=g[0]*K,d=q.cx-pv.cx,ty=lo?Math.max(pv.b.bot,q.b.bot)+24-g[1]:Math.min(pv.b.top,q.b.top)-24-g[2];op({t:'g',id,x:pv.cx,y:y0+ty*K,k:K,sx:d/w,i:pv.i,yb:0,r:'m'})}}
       if(q.b.iso){const z=235*K,w=textW(q.b.iso.s,z);op({t:'x',s:q.b.iso.s,x:x+q.l-w/2+(q.b.iso.x||0)*K,y:y0+q.b.iso.y*K,z,i:q.i,b:1,c:CC('ci')})}
-      if(q.b.foot){const z=235*K,w=textW(q.b.foot.s,z);op({t:'x',s:q.b.foot.s,x:x+q.l-w/2-(q.b.iso?w*1.7:0),y:y0+q.b.foot.y*K,z,i:q.i,b:1,c:CC('co')})}
+      if(q.b.foot){const z=235*K,w=textW(q.b.foot.s,z);op({t:'x',s:q.b.foot.s,x:x+q.l-w/2-(q.b.iso?w*1.7:0),y:y0+q.b.foot.y*K,z,i:q.i,b:1,c:CC('cm')})}
       if(q.ly)op({t:'x',s:q.ly,x:x+q.l-q.lw/2,y:LY,z:Z,i:q.i,ft:FL});
       x+=q.w+g*(wt[c.indexOf(q)+1]??1)}
     pg.end=y+h;y+=h+3.4*S.line/100+1.2+(par?6:0);if(opt.lk)y-=3.4*S.line/100*(1-opt.lk)}
