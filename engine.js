@@ -178,7 +178,7 @@ const footOf=(b,a=-1e9,z=1e9)=>b.parts.reduce((m,p)=>{const g=NEUMES[p.id];retur
 const ahead=(I,i)=>{const e=I[i];if(e.x!=='omalon')return false;if(e.xp)return e.xp==='n';let j=i+1;while(j<I.length&&I[j].k!=='n'){if(I[j].k!=='m')return false;j++}return j===i+1&&held(I,j)};
 /* ---------- page layout: everything in mm, the same for screen and PDF ---------- */
 const PAPER={A4:[210,297,16],A5:[148,210,11]};
-const DEF={size:100,lyr:100,gap:100,line:100,bold:0,slant:0,paper:'A4',cont:1,tones:0,hints:1,tit:100,inz:100,ft:'didot',fl:'didot',ini:'',orn:'',sg:'typo',pn:'',pn0:1,neat:0,zo:1,lb:0,li:0,ld:100,isz:100,isb:22,isd:100,msz:100,amz:100,ot:'',oe:'',otz:100,oz:100,oez:100,cd:'',tb:0,ti:0,hd:'',ch:'',cm:'',cf:'',ci:'',cx:'',co:'',ca:'',ct:'',cz:'',np:0,nt:0,tp:0};
+const DEF={size:100,lyr:100,gap:100,line:100,bold:0,slant:0,paper:'A4',cont:1,tones:0,hints:1,tit:100,inz:100,ft:'didot',fl:'didot',ini:'',orn:'',sg:'typo',pn:'',pn0:1,neat:0,zo:1,lb:0,li:0,ld:100,isz:100,isb:22,isd:100,msz:100,amz:100,ot:'',oe:'',otz:100,oz:100,oez:100,cd:'',tb:0,ti:0,hd:'',ch:'',cm:'',cf:'',ci:'',cx:'',co:'',ca:'',ct:'',cz:'',np:0,nt:0,tp:0,pt:0,mt:0};
 /* hands: the same signs in another writing */
 const HANDS={typo:{n:'Τυπογραφική'},'':{n:'Βασική',L:NEUMES},agio:{n:'Αγιορείτικη'},cheir:{n:'Χειρόγραφη'},lepti:{n:'Λεπτή'},kalami:{n:'Καλάμι'},palaia:{n:'Παλαιά έντυπα'},strongyli:{n:'Στρογγυλή'}};
 function SIGNS(n,L){HANDS[n].L=L}
@@ -354,6 +354,7 @@ async function writePDF(segs,title,marks=[]){const U=72/25.4,objs=[],enc=new Tex
     // a page may hold the end of one score and the beginning of the next
     for(const{ops,S,NE}of[{ops:p.ops,S:seg.S,NE:seg.NE},...(p.more||[])]){const bold=S.bold,tan=Math.tan(S.slant*Math.PI/180),hk=(S.sg||'')+bold+'_';for(const o of ops){if(o.c)s+=rgb(o.c);if(o.t==='g'){const n=await use('g'+hk+o.id,NE[o.id][3],o.i<0?0:bold);used.add(n);const k=o.k*U,sl=o.i<0||o.r==='m'?0:tan;s+=`q ${num(k*(o.sx||1))} 0 ${num(k*sl)} ${num(k)} ${num((o.x-(o.yb||0)*sl)*U)} ${Y(o.y)} cm /${n} Do Q\n`}
       else if(o.t==='x'){let x=o.x;for(const ch of o.s){const L=GL(o.ft,ch);if(L[1]){const n=await use('t'+(o.w||(o.b?22:0))+'_'+(FACES[o.ft]?.L||FACES[o.ft]?.src?o.ft:'didot')+'/'+ch,L[1],o.w||(o.b?22:0));used.add(n);const k=o.z/1000*U;s+=`q ${num(k)} 0 ${num(k*Math.tan((o.sl||0)*Math.PI/180))} ${num(k)} ${num(x*U)} ${Y(o.y)} cm /${n} Do Q\n`}x+=L[0]*o.z/1000}}
+      else if(o.t==='p')s+=`q ${o.w?num(o.w*U)+' w 1 j '+(o.cap?1:0)+' J ':''}${o.d.map(([c,...a])=>c==='z'?'h':a.map((v,i)=>i%2?Y(v):num(v*U)).join(' ')+' '+c.toLowerCase()).join(' ')} ${o.w?'S':'f'} Q\n`;
       else if(o.t==='l')s+=`${num(o.w*U)} w ${num(o.x1*U)} ${Y(o.y)} m ${num(o.x2*U)} ${Y(o.y)} l S\n`;if(o.c)s+='Q\n'}}
     const[b,f]=await deflate(s),c=add([`<<${f}/Length ${b.length}>>`,b]);const res=[...names.values()].filter(v=>used.has(v[0])).map(v=>`/${v[0]} ${v[1]} 0 R`).join('');
     if(p.links)links.push([kids.length,p]);kids.push(add(`<</Type/Page/Parent 2 0 R/MediaBox[0 0 ${num(p.w*U)} ${num(p.h*U)}]/Contents ${c} 0 R/Resources<</XObject<<${res}>>>>>>`))}}
@@ -367,26 +368,78 @@ async function writePDF(segs,title,marks=[]){const U=72/25.4,objs=[],enc=new Tex
   const x=len;w(`xref\n0 ${objs.length+1}\n0000000000 65535 f \n`+off.map(v=>String(v).padStart(10,'0')+' 00000 n \n').join('')+`trailer\n<</Size ${objs.length+1}/Root 1 0 R/Info ${info} 0 R>>\nstartxref\n${x}\n%%EOF`);
   return new Blob(out,{type:'application/pdf'})}
 
+/* ---------- a cover in the manner of the old manuscripts: a braided frame, a gate, the title within ---------- */
+const COVERS={porf:['πορφύρα','#5b1a2a'],mple:['βαθύ μπλε','#1f3252'],prasino:['πράσινο','#23443a'],keram:['κεραμιδί','#77331f'],viol:['βιολετί','#43294f'],petrol:['πετρόλ','#1b4750'],kafe:['καστανό','#432f27'],melan:['μελανό','#272d3a']};
+function coverPage(bk,W,H,back){
+  const k=W/210,h=H/k,p={w:W,h:H,ops:[]},B=COVERS[bk.cv][1],I='#efe8da',S='#b9a88a',mix=(a,b,t)=>'#'+[1,3,5].map(i=>Math.round(parseInt(a.slice(i,i+2),16)*(1-t)+parseInt(b.slice(i,i+2),16)*t).toString(16).padStart(2,'0')).join(''),L2=mix(B,I,.13);
+  const add=(d,c,w,cap)=>p.ops.push({t:'p',c,w:w&&w*k,cap,d:d.map(([o,...a])=>[o,...a.map(v=>v*k)])}),poly=(P,z)=>[...P.map((q,i)=>[i?'L':'M',...q]),...(z?[['z']]:[])],rect=(x,y,w,h)=>poly([[x,y],[x+w,y],[x+w,y+h],[x,y+h]],1),
+    circ=(x,y,r)=>{const c=.5523*r;return[['M',x+r,y],['C',x+r,y+c,x+c,y+r,x,y+r],['C',x-c,y+r,x-r,y+c,x-r,y],['C',x-r,y-c,x-c,y-r,x,y-r],['C',x+c,y-r,x+r,y-c,x+r,y],['z']]},
+    txt=(s,y,z,ft,c,room=200)=>{while(textW(s,z,ft)>room&&z>3)z-=.1;p.ops.push({t:'x',s,x:(105-textW(s,z,ft)/2)*k,y:y*k,z:z*k,ft,c})},
+    // a cross with widening arms
+    cross=(x,y,r,c,low=1)=>{const a=r*.14,b=r*.42,q=r*low;add(poly([[x-a,y-a],[x-b,y-r],[x+b,y-r],[x+a,y-a],[x+r,y-b],[x+r,y+b],[x+a,y+a],[x+b,y+q],[x-b,y+q],[x-a,y+a],[x-r,y+b],[x-r,y-b]],1),c)},
+    orn=(id,y,w,c,up)=>{const g=FACES.orn.L?.[id];if(!g)return;const b=inkBox(g[1]),z=w/(b[2]-b[0]);p.ops.push({t:'x',s:ornCh(id),x:(105-(b[0]+b[2])/2*z)*k,y:(y-(up?b[3]:b[1])*z)*k,z:z*1000*k,ft:'orn',c})},
+    // two ribbons that go over and under each other along any line; at(t) gives the point and the way across it
+    braid=(at,n,amp,bg,c=I,w=2.1)=>{const seg=(sg,a,b)=>{const P=[],N=Math.ceil((b-a)*12);for(let i=0;i<=N;i++){const t=a+(b-a)*i/N,[x,y,nx,ny]=at(t/n),d=sg*amp*Math.sin(t*Math.PI);P.push([x+nx*d,y+ny*d])}return poly(P)},rib=d=>{add(d,bg,w+1.5);add(d,c,w);add(d,bg,w*.42)};
+      for(const sg of[1,-1])rib(seg(sg,0,n));for(let j=1;j<n;j++)rib(seg(j%2?1:-1,j-.36,j+.36));
+      for(let j=0;j<n;j++){const[x,y]=at((j+.5)/n);cross(x,y,amp*.36,S)}},
+    line=(x1,y1,x2,y2)=>{const l=Math.hypot(x2-x1,y2-y1),nx=-(y2-y1)/l,ny=(x2-x1)/l;return t=>[x1+(x2-x1)*t,y1+(y2-y1)*t,nx,ny]},frame=(x,y,w,h,s,c)=>add(rect(x,y,w,h),c,s);
+  add(rect(-1,-1,212,h+2),B);
+  // frame
+  const m=16,a=4.1;frame(m-6.6,m-6.6,210-2*m+13.2,h-2*m+13.2,.55,I);frame(m+6.6,m+6.6,210-2*m-13.2,h-2*m-13.2,.55,I);frame(m+8,m+8,210-2*m-16,h-2*m-16,.25,S);
+  const nx=Math.round((210-2*m-13)/9.2),ny=Math.round((h-2*m-13)/9.2);
+  for(const y of[m,h-m])braid(line(m+6.6,y,210-m-6.6,y),nx,a,B);for(const x of[m,210-m])braid(line(x,m+6.6,x,h-m-6.6),ny,a,B);
+  for(const x of[m,210-m])for(const y of[m,h-m]){add(rect(x-6.6,y-6.6,13.2,13.2),B);frame(x-6.6,y-6.6,13.2,13.2,.55,I);add(circ(x,y,4.9),I,.5);cross(x,y,3.9,I)}
+  if(back){const y=h*.42,R=39,ring=t=>{const u=t*2*Math.PI;return[105+R*Math.cos(u),y+R*Math.sin(u),Math.cos(u),Math.sin(u)]};
+    add(circ(105,y,R+7),L2);add(circ(105,y,R+7),I,.55);braid(ring,26,3.8,L2);add(circ(105,y,R-7),B);add(circ(105,y,R-7),I,.55);cross(105,y,21,I);
+    [['ΙΣ',-1,-1],['ΧΣ',1,-1],['ΝΙ',-1,1],['ΚΑ',1,1]].forEach(([s,i,j])=>{const z=9,w=textW(s,z,'titloi');p.ops.push({t:'x',s,x:(105+i*15.5-w/2)*k,y:(y+j*15.5+3.2)*k,z:z*k,ft:'titloi',c:I})});
+    orn('2',h*.66,70,S);txt('Ψάλατε τῷ Θεῷ ἡμῶν, ψάλατε,',h*.71,7.4,'',I,140);txt('ψάλατε τῷ Βασιλεῖ ἡμῶν, ψάλατε.',h*.71+10,7.4,'',I,140);txt('Ψαλμὸς ΜϚ΄',h*.71+20,4.6,'',S,140);return p}
+  // the gate
+  const x0=37,x1=173,t0=h*.255,b0=h*.845,cw=15,ax=105,r=(x1-x0)/2-cw,ay=t0+cw+r;
+  add(rect(x0,t0,x1-x0,b0-t0),L2);
+  const arch=(q,y)=>{const c=.5523*q;return[['M',ax-q,y],['L',ax-q,ay],['C',ax-q,ay-c,ax-c,ay-q,ax,ay-q],['C',ax+c,ay-q,ax+q,ay-c,ax+q,ay],['L',ax+q,y],['z']]};
+  frame(x0,t0,x1-x0,b0-t0,.6,I);frame(x0+1.4,t0+1.4,x1-x0-2.8,b0-t0-2.8,.25,S);
+  // the band of the arch and its columns, braided in one
+  const yb=b0-9,len=yb-ay,arc=Math.PI*(r+cw/2),tot=2*len+arc,way=t=>{const s=t*tot,q=r+cw/2;if(s<len)return[ax-q,yb-s,1,0];if(s>len+arc)return[ax+q,ay+s-len-arc,-1,0];const u=(s-len)/q;return[ax-q*Math.cos(u),ay-q*Math.sin(u),Math.cos(u),Math.sin(u)]};
+  const out=arch(r+cw-2.2,yb);add(out,mix(B,'#000000',.12));add(out,I,.45);braid(way,Math.round(tot/9.4),4,mix(B,'#000000',.12));
+  add(arch(r+1.6,b0-1.7),I);add(arch(r+1.6,b0-1.7),B,.4);add(arch(r-.8,b0-4),S,.35);
+  // capitals and bases
+  for(const x of[x0+cw/2,x1-cw/2]){add(rect(x-6.4,yb-.5,12.8,2.3),I);add(rect(x-5.6,yb+2.8,11.2,1),S)}
+  // the corners over the arch
+  for(const x of[x0+13.5,x1-13.5]){const y=t0+13.5;add(circ(x,y,8.2),I,.55);add(circ(x,y,6.6),S,.3);cross(x,y,5.2,I)}
+  orn('pag2',t0-.4,92,I,1);orn('pou1',b0+6,118,S);
+  // what the book is
+  const mark=bk.md&&NEUMES[bk.md],cy=ay-r*.52+(mark?0:9),room=2*r-12,T=(bk.title||'').split(/\s+/),two=T.length>1&&textW(bk.title,17,'titloi')>room,A=two?[T.slice(0,Math.ceil(T.length/2)).join(' '),T.slice(Math.ceil(T.length/2)).join(' ')]:[bk.title||''],R='#9c2020';
+  cross(105,cy-3,7,R,1.35);let y=cy+(two?27:33);for(const s of A){txt(s,y,19,'titloi',B,room);y+=21}
+  orn('2',y-10,62,R);y+=8;const U=(bk.sub||'').split(/\.\s+/).filter(Boolean);
+  U.forEach((s,i)=>{const last=i&&i===U.length-1;if(last)y+=5;txt(s.replace(/\.$/,''),y,last?9.5:6.2,'',last?R:B,room);y+=last?12:9.5});
+  const g=mark;if(!g)orn('v69',y+2,64,S);else{const b=inkBox(g[3]),z=Math.min(46/(b[2]-b[0]),20/(b[3]-b[1])),yy=(b0-4+y)/2-2;p.ops.push({t:'g',id:bk.md,x:(105-(b[0]+b[2])/2*z)*k,y:(yy-(b[1]+b[3])/2*z)*k,k:z*k,i:-1,c:B})}
+  return p}
+function partPage(p,d,W,H,bk){const k=W/210,c='#8c1c1c',mid=(s,y,z,ft,c)=>{while(textW(s,z,ft)>160&&z>3)z-=.1;p.ops.push({t:'x',s,x:(105-textW(s,z,ft)/2)*k,y:y*k,z:z*k,ft,c})},h=H/k,orn=(id,y,w,up)=>{const g=FACES.orn.L?.[id];if(!g)return;const b=inkBox(g[1]),z=w/(b[2]-b[0]);p.ops.push({t:'x',s:ornCh(id),x:(105-(b[0]+b[2])/2*z)*k,y:(y-(up?b[3]:b[1])*z)*k,z:z*1000*k,ft:'orn',c})};
+  orn('pag2',h*.36,104,1);mid(d.title||'',h*.47,17,'titloi');if(d.sub)mid(d.sub,h*.47+13,6.4);const g=NEUMES[d.mode];if(g){const b=inkBox(g[3]),z=Math.min(60/(b[2]-b[0]),20/(b[3]-b[1]));p.ops.push({t:'g',id:d.mode,x:(105-(b[0]+b[2])/2*z)*k,y:(h*.58-(b[1]+b[3])/2*z)*k,k:z*k,i:-1,c})}orn('4',h*.66,70)}
 /* ---------- books: many scores in one PDF, with a cover, contents and running heads ---------- */
 async function makeBook(bk,docs,ref){
   // on paper a link says its page, so the book is set once to learn the pages and once more to write them
   if(!bk.tab&&!ref){let r=Object.fromEntries(docs.map(d=>[d.id,99])),B;for(let i=0;i<4;i++){B=await makeBook(bk,docs,r);if(JSON.stringify(B.place)===JSON.stringify(r))break;r=B.place}return B}
   const[W,H,mg]=PAPER[bk.paper]||PAPER.A4,segs=[],plainS={...DEF,sg:''},pageOf=()=>({w:W,h:H,ops:[]}),front=[],k=W/210,mid=(p,s,z,y)=>{while(textW(s,z)>W-2*mg&&z>3)z-=.2;p.ops.push({t:'x',s,x:W/2-textW(s,z)/2,y,z})};
-  if(bk.cover){const p=pageOf();mid(p,bk.title||'Χωρίς τίτλο',16*k,H*.4);p.ops.push({t:'l',x1:W/2-22*k,x2:W/2+22*k,y:H*.4+9*k,w:.25});if(bk.sub)mid(p,bk.sub,7*k,H*.4+20*k);front.push(p);if(bk.toc&&!bk.tab)front.push(pageOf())}
-  const Z=4.8*Math.max(.8,k),LH=Z*1.75,y1=mg+22*k,per=Math.max(1,Math.floor((H-mg-6-y1)/LH)),inT=d=>!(bk.tab&&d.set?.nt),nT=bk.toc?Math.ceil(docs.filter(inT).length/per):0,T=[];for(let i=0;i<nT;i++){const p=pageOf();p.links=[];if(!i)mid(p,'Περιεχόμενα',9*k,mg+9*k);T.push(p);front.push(p)}
+  const byz=bk.cover&&COVERS[bk.cv];if(byz){front.push(coverPage(bk,W,H));if(!bk.tab)front.push(pageOf())}else if(bk.cover){const p=pageOf();mid(p,bk.title||'Χωρίς τίτλο',16*k,H*.4);p.ops.push({t:'l',x1:W/2-22*k,x2:W/2+22*k,y:H*.4+9*k,w:.25});if(bk.sub)mid(p,bk.sub,7*k,H*.4+20*k);front.push(p);if(bk.toc&&!bk.tab)front.push(pageOf())}
+  const Z=4.8*Math.max(.8,k),LH=Z*(docs.some(d=>d.set?.pt)?1.57:1.75),y1=mg+22*k,per=Math.max(1,Math.floor((H-mg-6-y1)/LH)),inP=docs.some(d=>d.set?.pt),inT=d=>inP?!!(d.set?.pt||d.set?.mt):!(bk.tab&&d.set?.nt),nT=bk.toc?Math.ceil(docs.filter(inT).length/per):0,T=[];for(let i=0;i<nT;i++){const p=pageOf();p.links=[];if(!i)mid(p,'Περιεχόμενα',9*k,mg+9*k);T.push(p);front.push(p)}
   if(!bk.tab&&front.length%2&&(bk.cover||nT))front.push(pageOf());
   segs.push({pages:front,S:plainS,NE:NEUMES});let n=front.length;const marks=[];
-  const place={},toc=T.length?front.indexOf(T[0]):-1,num1=(p,d,i)=>{if(bk.tab&&toc>=0){const s='Περιεχόμενα',w=textW(s,3.8);p.ops.push({t:'x',s,x:mg,y:H-mg*.5,z:3.8,c:'#1c4f8f'});(p.links??=[]).push({x:mg-3,y:H-mg*.5-6,w:w+8,h:10,to:toc})}for(const a of p.at||[])place[a]??=n;const no=n+1,s=String(no),w=textW(s,3.6),odd=bk.tab||no%2;p.ops.push({t:'x',s,x:bk.pn==='m'?W/2-w/2:odd?W-mg-w:mg,y:H-mg*.5,z:3.6});if(bk.hd&&i)head(p,odd?(d.title||bk.title||''):(bk.title||d.title||''),W,mg,odd?'r':'l');n++};let last=null;
-  for(const d of docs){const doc={...d,set:{...d.set,paper:bk.paper||'A4',pn:'no',hd:''}};
+  const place={},toc=T.length?front.indexOf(T[0]):-1,num1=(p,d,i)=>{if(bk.tab&&toc>=0){const s='Περιεχόμενα',w=textW(s,3.8);p.ops.push({t:'x',s,x:mg,y:H-mg*.5,z:3.8,c:'#1c4f8f'});(p.links??=[]).push({x:mg-3,y:H-mg*.5-6,w:w+8,h:10,to:toc})}for(const a of p.at||[])place[a]??=n;const no=n+1,s=String(no),w=textW(s,3.6),odd=bk.tab||no%2;p.ops.push({t:'x',s,x:bk.pn==='m'?W/2-w/2:odd?W-mg-w:mg,y:H-mg*.5,z:3.6});if(bk.hd&&i)head(p,odd?(d.title||bk.title||''):(part||bk.title||d.title||''),W,mg,odd?'r':'l');n++};let last=null,part='';const seen=new Set;
+  for(const d of docs){const list=inT(d)&&!(inP&&seen.has(d.id));seen.add(d.id);
+    // a part of the book opens on a right-hand page of its own
+    if(d.set?.pt){part=d.title||'';if(!bk.tab&&n%2){segs.push({pages:[pageOf()],S:plainS,NE:NEUMES});n++}const p=pageOf();if(list)marks.push([part,n,1]);place[d.id]??=n;partPage(p,d,W,H,bk);segs.push({pages:[p],S:plainS,NE:NEUMES});n++;last=null;continue}
+    const doc={...d,set:{...d.set,paper:bk.paper||'A4',pn:'no',hd:''}};
     // one after the other: a score begins under the last one, when there is room for its title and two lines at least
     let from=0;if(bk.fl&&last?.end&&!doc.set.np&&!(bk.tab&&doc.set.tp)){const y=last.end+9*k;if(H-mg-y>(d.items.length>40?62:44)*k)from=y}
     let L=layout(doc,from?{from,ref}:{ref});if(from&&!L.pages[0].ops.length){from=0;L=layout(doc,{ref})}
-    const P=L.pages;if(from){const p=P.shift();(last.more??=[]).push({ops:p.ops,S:L.S,NE:NEUMES});if(p.to)(last.to??=[]).push(...p.to);last.end=p.end;for(const a of p.at||[])place[a]??=n-1;if(inT(d))marks.push([d.title||'Χωρίς τίτλο',n-1]);place[d.id]??=n-1}else{if(inT(d))marks.push([d.title||'Χωρίς τίτλο',n]);place[d.id]??=n}
+    const P=L.pages;if(from){const p=P.shift();(last.more??=[]).push({ops:p.ops,S:L.S,NE:NEUMES});if(p.to)(last.to??=[]).push(...p.to);last.end=p.end;for(const a of p.at||[])place[a]??=n-1;if(list)marks.push([d.title||'Χωρίς τίτλο',n-1]);place[d.id]??=n-1}else{if(list)marks.push([d.title||'Χωρίς τίτλο',n]);place[d.id]??=n}
     P.forEach((p,i)=>num1(p,d,i+(from?1:0)));if(P.length){segs.push({pages:P,S:L.S,NE:NEUMES});last=P[P.length-1]}}
   // words that lead to another score of the book
   for(const g of segs)for(const p of g.pages)for(const t of p.to||[])if(t.id in place)(p.links??=[]).push({x:t.x,y:t.y,w:t.w,h:t.h,to:place[t.id]});
-  marks.forEach(([t,pg],i)=>{const p=T[Math.floor(i/per)];if(!p)return;const y=y1+(i%per)*LH,s=String(pg+1),w=textW(s,Z);let z=t;const room=W-2*mg-w-6;if(textW(z,Z)>room){while(z.length>4&&textW(z+'…',Z)>room)z=z.slice(0,-1).trimEnd();z+='…'}
-    p.ops.push({t:'x',s:z,x:mg,y,z:Z},{t:'x',s,x:W-mg-w,y,z:Z});const dw=textW('.',Z)*1.9;for(let x=W-mg-w-2-dw;x>mg+textW(z,Z)+2;x-=dw)p.ops.push({t:'x',s:'.',x,y,z:Z});p.links.push({x:mg,y:y-Z,w:W-2*mg,h:LH,to:pg})});
+  marks.forEach(([t,pg,pt],i)=>{const m0=inP&&!pt?mg+7*k:mg,w1=pt?14:0;const p=T[Math.floor(i/per)];if(!p)return;const y=y1+(i%per)*LH,s=String(pg+1),w=textW(s,Z);let z=t;const room=W-m0-mg-w-6;if(textW(z,Z)>room){while(z.length>4&&textW(z+'…',Z)>room)z=z.slice(0,-1).trimEnd();z+='…'}
+    p.ops.push({t:'x',s:z,x:m0,y,z:Z,w:w1,c:pt?'#8c1c1c':undefined},{t:'x',s,x:W-mg-w,y,z:Z});const dw=textW('.',Z)*1.9;for(let x=W-mg-w-2-dw;x>m0+textW(z,Z)+2;x-=dw)p.ops.push({t:'x',s:'.',x,y,z:Z});p.links.push({x:mg,y:y-Z,w:W-2*mg,h:LH,to:pg})});
+  if(byz){if(!bk.tab&&n%2===0){segs.push({pages:[pageOf()],S:plainS,NE:NEUMES});n++}segs.push({pages:[coverPage(bk,W,H,1)],S:plainS,NE:NEUMES});n++}
   return{blob:await writePDF(segs,bk.title||'Βιβλίο',marks),pages:n,place:Object.fromEntries(Object.entries(place).map(([k,v])=>[k,v+1]))}}
 
 /* ---------- Greek syllables ---------- */
