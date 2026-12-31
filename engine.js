@@ -14,7 +14,7 @@ oligonElafron:[-2],petastiElafron:[-2],elafronApostrofos:[-3],oligonElafronApost
 oligonIsonKentimata:[0,1],isonApostrofos:[0,-1],oligonApostrofosKentimata:[-1,1],oligonYporroiKentimata:[-1,-1,1],oligonRunningElafronKentimata:[-1,-1,1],oligonElafronKentimata:[-2,1],oligonElafronApostrofosKentimata:[-3,1],oligonChamiliKentimata:[-4,1],
 mix5:[-5,1],mix6:[-6,1],mix7:[-7,1],mix8:[-8,1],mix9:[-9,1],mix10:[-10,1]};
 const MODES={
-m1:{n:'Πρώτος, Πα',p:1,g:'dia'},m1k:{n:'Πρώτος, Κε',p:5,g:'dia'},m2:{n:'Δεύτερος, Δι',p:4,g:'soft',r:4},m2v:{n:'Δεύτερος, Βου',p:2,g:'soft',r:4},m3:{n:'Τρίτος, Γα',p:3,g:'enhd'},
+m1:{n:'Πρώτος, Πα',p:1,g:'dia'},m1k:{n:'Πρώτος, Κε',p:5,g:'dia'},m2:{n:'Δεύτερος, Δι',p:4,g:'soft',r:4},m2v:{n:'Δεύτερος, Βου',p:2,g:'soft',r:4},m2p:{n:'Δεύτερος, Πα',p:1,g:'hard',r:1},m3:{n:'Τρίτος, Γα',p:3,g:'enhd'},
 m4:{n:'Τέταρτος, Βου',p:2,g:'dia'},m4pa:{n:'Τέταρτος, Πα',p:1,g:'dia'},m4p:{n:'Τέταρτος, Δι',p:4,g:'dia'},m4pm:{n:'Τέταρτος, Δι, μαλακός χρωματικός',p:4,g:'soft',r:4},leg:{n:'Λέγετος, Βου',p:2,g:'dia'},
 p1:{n:'Πλ. του πρώτου, Πα',p:1,g:'dia'},p1k:{n:'Πλ. του πρώτου, Κε',p:5,g:'dia'},p2:{n:'Πλ. του δευτέρου, Πα',p:1,g:'hard',r:1},p2v:{n:'Πλ. του δευτέρου, Βου',p:2,g:'soft',r:4},p2d:{n:'Πλ. του δευτέρου, Δι',p:4,g:'soft',r:4},vg:{n:'Βαρύς, Γα',p:3,g:'enhd'},vz:{n:'Βαρύς, Ζω',p:-1,g:'dia'},p4:{n:'Πλ. του τετάρτου, Νη',p:0,g:'dia'},p4t:{n:'Πλ. του τετάρτου, Γα',p:3,g:'dia',s:-3}};
 /** mode of a score; without an opening martyria only the first note counts */
@@ -188,7 +188,7 @@ function fixHand(L){if(!L||fixed.has(L))return;fixed.add(L);const f='fthoraSoftC
   if(g){const cy=(g[1]+g[2])/2,z=v=>v==null?v:Math.round((v-cy)*k+cy),big=a=>Array.from({length:Math.ceil(a.length*k)},(_,i)=>z(a[Math.min(a.length-1,Math.floor(i/k))]));L[f]=[Math.round(g[0]*k),z(g[1]),z(g[2]),scalePath(g[3],k,cy),big(g[4]),big(g[5])]}
   // the plagal first mode from Κε and the plagal fourth from Γα: the words of the mode, with the name of the note out of another one
   const noted=(to,from,name)=>{if(!L[from]||!L[name]||L[to])return;const cut=g=>{const S=g[3].match(/M[^M]*/g).map(d=>[d,inkBox(d)]).sort((a,b)=>a[1][0]-b[1][0]);let e=S[0][1][2],at=0;S.forEach(([,b],i)=>{if(b[0]-e>30)at=i;e=Math.max(e,b[2])});return[S.slice(0,at),S.slice(at)]},P=L[from],[A,Pa]=cut(P),[,Ke]=cut(L[name]),dx=Pa[0][1][0]-Ke[0][1][0],mv=d=>d.replace(/M(-?[\d.]+)/g,(_,x)=>'M'+(+x+dx).toFixed(1)),r=Math.max(...Ke.map(k=>k[1][2]))+dx;L[to]=[Math.round(r+(P[0]-Math.max(...Pa.map(k=>k[1][2])))),P[1],P[2],[...A.map(a=>a[0]),...Ke.map(k=>mv(k[0]))].join(''),P[4],P[5]]};
-  noted('p1k','p1','m1k');noted('p4t','p4','m3');noted('p2d','p2v','m2');
+  noted('p1k','p1','m1k');noted('p4t','p4','m3');noted('p2d','p2v','m2');noted('m2p','m2','p2');
   // the fourth mode from Δι in the soft chromatic scale: the same words with the fthora over the note
   if(L.m4p&&g&&!L.m4pm){const H=L.m4p,q0=L[f],F=[0,0,0,scalePath(q0[3],.56,0)],S=H[3].match(/M[^M]*/g).map(inkBox).sort((a,b)=>a[0]-b[0]);let e=S[0][2],at=0;S.forEach((b,i)=>{if(b[0]-e>30)at=i;e=Math.max(e,b[2])});
     const D=S.slice(at),x0=D[0][0],x1=Math.max(...D.map(b=>b[2])),top=Math.min(...D.map(b=>b[1])),B=F[3].match(/M[^M]*/g).map(inkBox),b=[Math.min(...B.map(q=>q[0])),Math.min(...B.map(q=>q[1])),Math.max(...B.map(q=>q[2])),Math.max(...B.map(q=>q[3]))],
@@ -291,7 +291,7 @@ function layout(doc,opt={}){
     const cap=big.has(i)?capOf(i):null,ly=e.k==='n'?(cap?[...LYR[i]].slice(1).join('').normalize('NFC'):LYR[i]):'',lw=ly?textW(ly,Z,FL):0,l=Math.max((b.c-b.x0)*K,lw/2),r=Math.max((b.x1-b.c)*K,lw/2);return{i,e,b,l,r,w:l+r,lw,ly,cap}});
   // lines: a martyria, a rest or a barline never starts one
   const lines=[];let cur=[],cw=0;const flush=end=>{if(cur.length)lines.push({c:cur,end});cur=[];cw=0};
-  const units=[];for(const q of B){const u=units[units.length-1];if(!q.br&&u&&!u.br&&(q.e.k==='m'||q.e.k==='bar'||q.e.id==='breath'||q.e.id==='stavros'))u.q.push(q);else units.push({q:[q],br:q.br})}
+  const units=[];for(const [n,q] of B.entries()){const u=units[units.length-1];if(!q.br&&u&&!u.br&&(q.e.k==='m'||q.e.k==='tp'&&(!B[n+1]||B[n+1].br)&&u.q[u.q.length-1].e.k==='m'||q.e.k==='bar'||q.e.id==='breath'||q.e.id==='stavros'))u.q.push(q);else units.push({q:[q],br:q.br})}
   if(S.neat){let par=[];const close=br=>{const L=par.length?breakLines(par,IW,GAP):[];L.forEach((u,i)=>lines.push({c:u.flatMap(x=>x.q),end:i===L.length-1}));if(br){if(L.length)lines[lines.length-1].c.push(br);else lines.push({c:[br],end:true})}par=[]};
     for(const u of units){if(u.q[0].am){close();lines.push({c:[],end:true,am:u.q[0]});continue}if(u.br){close(u.q[0]);continue}if(u.q[0].cap&&par.length)close();par.push(u)}close()}
   else for(const u of units){if(u.q[0].am){flush(true);lines.push({c:[],end:true,am:u.q[0]});continue}if(u.br){cur.push(u.q[0]);flush(true);continue}const cp=u.q.find(q=>q.cap);if(cp){if(cur.length)flush(true);cw=cp.cap.w}const w=u.q.reduce((s,q)=>s+q.w,0)+GAP*(u.q.length-1);if(cur.length&&cw+GAP+w>IW)flush(false);cw+=(cur.length?GAP:0)+w;cur.push(...u.q)}
