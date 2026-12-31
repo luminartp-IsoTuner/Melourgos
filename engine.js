@@ -178,7 +178,7 @@ const footOf=(b,a=-1e9,z=1e9)=>b.parts.reduce((m,p)=>{const g=NEUMES[p.id];retur
 const ahead=(I,i)=>{const e=I[i];if(e.x!=='omalon')return false;if(e.xp)return e.xp==='n';let j=i+1;while(j<I.length&&I[j].k!=='n'){if(I[j].k!=='m')return false;j++}return j===i+1&&held(I,j)};
 /* ---------- page layout: everything in mm, the same for screen and PDF ---------- */
 const PAPER={A4:[210,297,16],A5:[148,210,11]};
-const DEF={size:100,lyr:100,gap:100,line:100,bold:0,slant:0,paper:'A4',cont:1,tones:0,hints:1,tit:100,inz:100,ft:'didot',fl:'didot',ini:'',orn:'',sg:'typo',pn:'',pn0:1,neat:0,zo:1,lb:0,li:0,ld:100,isz:100,isb:22,isd:100,msz:100,amz:100,ot:'',oe:'',otz:100,oz:100,oez:100,cd:'',tb:0,ti:0,hd:'',ch:'',cm:'',cf:'',ci:'',cx:'',co:'',ca:'',ct:'',cz:'',np:0,nt:0,tp:0,pt:0,mt:0};
+const DEF={size:100,lyr:100,gap:100,line:100,bold:0,slant:0,paper:'A4',cont:1,tones:0,hints:1,tit:100,inz:100,ft:'didot',fl:'didot',ini:'',orn:'',sg:'typo',pn:'',pn0:1,neat:0,zo:1,lb:0,li:0,ld:100,isz:100,isb:22,isd:100,msz:100,amz:100,ot:'',oe:'',otz:100,oz:100,oez:100,cd:'',tb:0,ti:0,hd:'',ch:'',cm:'',cf:'',ci:'',cx:'',co:'',ca:'',ct:'',cz:'',np:0,nt:0,tp:0,pt:0,mt:0,fr:0};
 /* hands: the same signs in another writing */
 const HANDS={typo:{n:'Τυπογραφική'},'':{n:'Βασική',L:NEUMES},agio:{n:'Αγιορείτικη'},cheir:{n:'Χειρόγραφη'},lepti:{n:'Λεπτή'},kalami:{n:'Καλάμι'},palaia:{n:'Παλαιά έντυπα'},strongyli:{n:'Στρογγυλή'}};
 function SIGNS(n,L){HANDS[n].L=L}
@@ -263,7 +263,7 @@ function layout(doc,opt={}){
   const tall=(i,n)=>{let h=0;for(let j=i;j<i+n;j++){const e=doc.items[j];if(e?.k!=='tx'||(e.tb&&opt.ref))continue;const F=e.ft||FL,z=(e.z||12)*.3528*FK(F),lh=(e.z||12)*.3528*1.42;h+=1.5;for(const p of e.p)h+=lh*(Math.ceil(textW(p.r.map(r=>r[0]).join(''),z,F)*1.04/IW)+.18)}return Math.min(h,ph*.5)};
   // words that are not sung: paragraphs of runs [text, 1 bold | 2 slanted, colour], over the whole width
   const prose=(e,i)=>{if(e.tb&&opt.ref)return;const F=e.ft||FL,z=(e.z||12)*.3528*FK(F),lh=(e.z||12)*.3528*1.42,sp=textW(' ',z,F);let h=null;const box=()=>{h={t:'h',i,x:mg-1.5,y:y-.6,w:IW+3,h:1.2};op(h)};
-    y+=1.5;const nx=doc.items[i+1],lead=e.p.length===1&&nx&&(nx.k!=='tx'||(e.z||12)>=16)&&textW(e.p[0].r.map(r=>r[0]).join(''),z,F)<=IW?(e.kp?tall(i+1,e.kp):20):0;   // one line over music goes with it
+    y+=1.5;const nx=doc.items[i+1],lead=e.p.length===1&&nx&&(nx.k!=='tx'||(e.z||12)>=16)?(rows0=>rows0<=1?(e.kp?tall(i+1,e.kp):20):rows0<=4&&nx.k!=='tx'?(rows0-1)*lh+20:0)(Math.ceil(textW(e.p[0].r.map(r=>r[0]).join(''),z,F)*(textW(e.p[0].r.map(r=>r[0]).join(''),z,F)>IW?1.03:1)/IW)):0;   // a few lines over music go with it
     if(paged&&y+lh+lead>ph-mg&&(pg.ops.length||pg.cont)){pg={w:W,h:ph,ops:[]};pages.push(pg);y=mg}(pg.rows??=[]).push(pg.ops.length);if(e.nm)(pg.at??=[]).push(e.nm);box();
     for(const p of e.p.length?e.p:[{r:[]}]){
       // words, each made of pieces that may differ in weight
@@ -422,6 +422,8 @@ async function makeBook(bk,docs,ref){
   if(!bk.tab&&!ref){let r=Object.fromEntries(docs.map(d=>[d.id,99])),B;for(let i=0;i<4;i++){B=await makeBook(bk,docs,r);if(JSON.stringify(B.place)===JSON.stringify(r))break;r=B.place}return B}
   const[W,H,mg]=PAPER[bk.paper]||PAPER.A4,segs=[],plainS={...DEF,sg:''},pageOf=()=>({w:W,h:H,ops:[]}),front=[],k=W/210,mid=(p,s,z,y)=>{while(textW(s,z)>W-2*mg&&z>3)z-=.2;p.ops.push({t:'x',s,x:W/2-textW(s,z)/2,y,z})};
   const byz=bk.cover&&COVERS[bk.cv];if(byz){front.push(coverPage(bk,W,H));if(!bk.tab)front.push(pageOf())}else if(bk.cover){const p=pageOf();mid(p,bk.title||'Χωρίς τίτλο',16*k,H*.4);p.ops.push({t:'l',x1:W/2-22*k,x2:W/2+22*k,y:H*.4+9*k,w:.25});if(bk.sub)mid(p,bk.sub,7*k,H*.4+20*k);front.push(p);if(bk.toc&&!bk.tab)front.push(pageOf())}
+  // a foreword stands before the contents, without a number
+  const fore=docs.filter(d=>d.set?.fr);docs=docs.filter(d=>!d.set?.fr);for(const d of fore){const L=layout({...d,set:{...d.set,paper:bk.paper||'A4',pn:'no',hd:''}},{});for(const q of L.pages)front.push({...pageOf(),more:[{ops:q.ops,S:L.S,NE:NEUMES}]});if(!bk.tab&&front.length%2)front.push(pageOf())}
   const Z=4.8*Math.max(.8,k),LH=Z*(docs.some(d=>d.set?.pt)?1.57:1.75),y1=mg+22*k,per=Math.max(1,Math.floor((H-mg-6-y1)/LH)),inP=docs.some(d=>d.set?.pt),inT=d=>inP?!!(d.set?.pt||d.set?.mt):!(bk.tab&&d.set?.nt),nT=bk.toc?Math.ceil(docs.filter(inT).length/per):0,T=[];for(let i=0;i<nT;i++){const p=pageOf();p.links=[];if(!i)mid(p,'Περιεχόμενα',9*k,mg+9*k);T.push(p);front.push(p)}
   if(!bk.tab&&front.length%2&&(bk.cover||nT))front.push(pageOf());
   segs.push({pages:front,S:plainS,NE:NEUMES});let n=front.length;const marks=[];
