@@ -86,7 +86,7 @@ function toggleBig(){const i=target(),e=D.items[i],LY=e&&lyrics(D);if(!e||!LY[i]
   edit(()=>{const S=bigSet(D,LY);sel=i;if(first){(D.set??={}).ini='ini1';if(!S.has(i)){for(const j of S)D.items[j].big=1;e.big=1}}else if(S.has(i)){for(const j of S)D.items[j].big=1;e.big=0}else{for(const j of S)D.items[j].big=1;e.big=1}});palette();if(first)faces('ini')}
 /* the opening martyries, as a list to choose from */
 function amPick(title,cur,none,cb){const G=el('div',{className:'amg'}),add=(k,n)=>{const b=el('button',{className:'btn',onclick:()=>cb(k)},k?icon([{id:k,x:0,y:0}],[1100,330]):el('span',{textContent:'—',ariaHidden:'true'}),el('small',{textContent:n}));b.setAttribute('aria-pressed',k===cur);G.append(b)};
-  if(none)add('','Καμία');for(const k in MODES)add(k,MODES[k].n);dialog(title,G)}
+  if(none)add('','Καμία');for(const[h,x]of MODEG){G.append(el('b',{className:'amh',textContent:h}));for(const k in MODES)if(k.startsWith(x))add(k,MODES[k].n)}dialog(title,G)}
 const addOpening=()=>amPick('Αρκτική μαρτυρία εδώ',null,false,k=>{dlg.close();if(sel<0&&!D.mode)edit(()=>{D.mode=k});else{insert({k:'am',id:k});mvSel=sel;draw()}toast('Σύρε την όπου θέλεις')});
 function tapQuantity(g){if(repl&&cur()?.k==='n'){edit(()=>{cur().g=g});setRepl(false)}else insert({k:'n',g})}
 let repl=false;const setRepl=v=>{repl=v;info()};
