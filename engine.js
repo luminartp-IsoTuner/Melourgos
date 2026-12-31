@@ -168,13 +168,15 @@ function buildNeume(e,next){const parts=[],sky=new Sky,put=(id,x,y,r)=>{parts.pu
   // a barline over the sign: the measure turns between its two notes
   let barT=1e9;if(e.bl){const g=NEUMES.barlineSingle,k=.62,p=parts.find(p=>p.id===e.o),top=(p?p.y+NEUMES[e.o][2]:sky.top)-20,x=(p?p.x:c)-g[0]*k-34;parts.push({id:'barlineSingle',x,y:top-g[2]*k,k,r:'b'});barT=top-(g[2]-g[1])*k}
   let nt=Math.min(sky.top,barT),lo=sky.bot;const im=e.mv?.i||[0,0];
-  // over a tall sign the ison stands beside its height, level with it, where there is room, and not on top of it
-  let ix=0,iy=nt-46;if(e.iso&&(/Ypsili/.test(e.g)||nt<-330)){const hw=textW(e.iso,235)/2+10,Q=[];for(const p of parts)for(const[a,b]of outline(NEUMES[p.id][3]))Q.push([a*(p.k||1)+p.x,b*(p.k||1)+p.y]);
-    find:for(let d=165;d>=5;d-=20){const y=Math.min((/Ypsili/.test(e.g)?NEUMES[e.g][1]:nt)+d,-86);let b=null;for(let x=Math.min(hw-45,c);x<=Math.max(w-hw+30,c);x+=8)if((b==null||Math.abs(x-c)<Math.abs(b-c))&&!Q.some(([u,v])=>u>x-hw-24&&u<x+hw+24&&v>y-190&&v<y+26))b=x;if(b!=null){ix=b-c;iy=y;break find}}}
+  // over a tall sign, or over a stack of signs, the number of the measure and the ison stand beside the height where there is room, and not on top
+  let ix=0,iy=nt-46,fx=0,fy=nt-46;const tall=/Ypsili/.test(e.g)||nt<-300;if(tall&&(e.iso||e.r)){const Q=[];for(const p of parts)for(const[a,b]of outline(NEUMES[p.id][3]))Q.push([a*(p.k||1)+p.x,b*(p.k||1)+p.y]);
+    const beside=(t,from,left,hi=190)=>{const hw=Math.max(textW(t,235)/2+10,hi>190?78:0),x0=Math.min(hw-45,c),x1=Math.max(w-hw+30,c);for(let y=Math.min(from,-86);y>nt-41;y-=20){let b=null;for(let x=x0;x<=x1;x+=8)if((b==null||!left&&Math.abs(x-c)<Math.abs(b-c))&&!Q.some(([u,v])=>u>x-hw-24&&u<x+hw+24&&v>y-hi&&v<y+26))b=x;if(b!=null){for(let u=b-hw;u<=b+hw;u+=12)Q.push([u,y],[u,y-85],[u,y-165],[u,y-hi+25]);return[b-c,y]}}return null};
+    if(e.r&&!e.bl){const q=beside(e.r,-60,true,e.ra?270:190);if(q)[fx,fy]=q}
+    if(e.iso){const q=beside(e.iso,/Ypsili/.test(e.g)?NEUMES[e.g][1]+165:-60,false);if(q)[ix,iy]=q}}
   iy+=im[1];
   // signs moved by hand: only they move, everything around them stays
   if(e.mv)for(const p of parts){const m=e.mv[p.r];if(m){p.x+=m[0];p.y+=m[1];nt=Math.min(nt,p.y+NEUMES[p.id][1]);lo=Math.max(lo,p.y+NEUMES[p.id][2])}}
-  return{parts,iso:e.iso?{s:e.iso,x:ix+im[0],y:iy,side:!!ix}:null,x0:sky.x0,x1:sky.x1,foot:e.r?{s:e.r,y:nt-46,bow:e.ra}:null,top:Math.min(nt,e.iso?iy-170:nt,e.r?nt-(e.ra?290:216):nt),bot:lo,c:main+c}}
+  return{parts,iso:e.iso?{s:e.iso,x:ix+im[0],y:iy,side:!!ix}:null,x0:sky.x0,x1:sky.x1,foot:e.r?{s:e.r,x:fx,y:fy,bow:e.ra}:null,top:Math.min(nt,e.iso?iy-170:nt,e.r?fy-(e.ra?244:170):nt),bot:lo,c:main+c}}
 function buildMartyria(p,sg,f){const parts=[],sky=new Sky,put=(id,x,y)=>{parts.push({id,x,y,r:'m'});sky.add(id,x,y)};
   const L=LK[mod(p,7)],g=NEUMES[L],s=NEUMES['s'+sg],low=p<=-2;put(L,-g[0]/2,0);
   if(p>=6)put('prime',g[0]/2+18,g[1]-8-NEUMES.prime[1]);
@@ -356,8 +358,8 @@ function layout(doc,opt={}){
         if(pv?.oma&&c.indexOf(pv)===c.indexOf(q)-1&&ahead(doc.items,pv.i)){const g=NEUMES.omalon,e1=pv.cx+(pv.b.x1-pv.b.c)*K,s2=q.cx-(q.b.c-q.b.x0)*K,y=y0+(Math.max(footOf(pv.b),footOf(q.b))+24-g[1])*K;pv.oma.x=(e1+s2)/2-g[0]*K*.52;pv.oma.y=y;pv.oma.yb=y-y0}
         if(pv?.e.y){const lo=pv.e.y===2,id=lo?'yfenBelow':'yfenAbove',g=NEUMES[id],w=g[0]*K,d=q.cx-pv.cx,ty=lo?Math.max(pv.b.bot,q.b.bot)+24-g[1]:Math.min(pv.b.top,q.b.top)-24-g[2];op({t:'g',id,x:pv.cx,y:y0+ty*K,k:K,sx:d/w,i:pv.i,yb:0,r:'m'})}}
       if(q.b.iso){const z=235*K*S.isz/100,w=textW(q.b.iso.s,z);op({t:'x',s:q.b.iso.s,x:x+q.l-w/2+(q.b.iso.x||0)*K,y:y0+(q.b.iso.y-ISL)*K,z,i:q.i,w:S.isb,c:CC('ci')})}
-      if(q.b.foot){const z=235*K,w=textW(q.b.foot.s,z);op({t:'x',s:q.b.foot.s,x:x+q.l-w/2-(q.b.iso&&!q.b.iso.side?w*1.7:0),y:y0+q.b.foot.y*K,z,i:q.i,b:1,c:CC('cm')})}
-      if(q.b.foot?.bow&&NEUMES.bow){const g=NEUMES.bow,k=K*150/(inkBox(g[3])[2]-inkBox(g[3])[0]),w=textW(q.b.foot.s,235*K);op({t:'g',id:'bow',x:x+q.l-(q.b.iso&&!q.b.iso.side?w*1.2:0)-(inkBox(g[3])[0]+inkBox(g[3])[2])/2*k,y:y0+(q.b.foot.y-196)*K-g[2]*k,k,i:q.i,yb:0,r:'m',c:CC('cm')})}
+      if(q.b.foot){const z=235*K,w=textW(q.b.foot.s,z);op({t:'x',s:q.b.foot.s,x:x+q.l-w/2+(q.b.foot.x?q.b.foot.x*K:q.b.iso&&!q.b.iso.side?-w*1.7:0),y:y0+q.b.foot.y*K,z,i:q.i,b:1,c:CC('cm')})}
+      if(q.b.foot?.bow&&NEUMES.bow){const g=NEUMES.bow,k=K*150/(inkBox(g[3])[2]-inkBox(g[3])[0]),w=textW(q.b.foot.s,235*K);op({t:'g',id:'bow',x:x+q.l+(q.b.foot.x?q.b.foot.x*K:q.b.iso&&!q.b.iso.side?-w*1.2:0)-(inkBox(g[3])[0]+inkBox(g[3])[2])/2*k,y:y0+(q.b.foot.y-196)*K-g[2]*k,k,i:q.i,yb:0,r:'m',c:CC('cm')})}
       if(q.ly)op({t:'x',s:q.ly,x:x+q.l-q.lw/2,y:LY,z:Z,i:q.i,ft:FL,...LT});
       x+=q.w+g*(wt[c.indexOf(q)+1]??1)}
     pg.end=y+h;y+=h+3.4*S.line/100+1.2+(par?6:0);if(opt.lk)y-=3.4*S.line/100*(1-opt.lk)}
