@@ -437,7 +437,7 @@ async function makeBook(bk,docs,ref){
   for(const d of docs){const list=inT(d)&&!(inP&&seen.has(d.id));seen.add(d.id);
     // a part of the book opens on a right-hand page of its own
     if(d.set?.pt){part=d.title||'';if(!bk.tab&&n%2){segs.push({pages:[pageOf()],S:plainS,NE:NEUMES});n++}const p=pageOf();if(list)marks.push([part,n,1]);place[d.id]??=n;partPage(p,d,W,H,bk);segs.push({pages:[p],S:plainS,NE:NEUMES});n++;last=null;continue}
-    const doc={...d,set:{...d.set,paper:bk.paper||'A4',pn:'no',hd:''}};
+    const zk=(+bk.z||100)/100,doc={...d,set:{...d.set,paper:bk.paper||'A4',pn:'no',hd:'',size:(d.set?.size||100)*zk,lyr:(d.set?.lyr||100)*zk}};
     // one after the other: a score begins under the last one, when there is room for its title and two lines at least
     let from=0;if(bk.fl&&last?.end&&!doc.set.np&&!(bk.tab&&doc.set.tp)){const y=last.end+9*k;if(H-mg-y>(d.items.length>40?62:44)*k)from=y}
     let L=layout(doc,from?{from,ref}:{ref});if(from&&!L.pages[0].ops.length){from=0;L=layout(doc,{ref})}
