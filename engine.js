@@ -166,12 +166,14 @@ function buildNeume(e,next){const parts=[],sky=new Sky,put=(id,x,y,r)=>{parts.pu
   if(e.s)at(e.s,w*.5,true,'s',34);
   if(e.v){const vw=wd('vareia');put('vareia',-vw-26,0,'v')}
   // a barline over the sign: the measure turns between its two notes
-  let barT=1e9;if(e.bl){const g=NEUMES.barlineSingle,k=.62,p=parts.find(p=>p.id===e.o),top=(p?p.y+NEUMES[e.o][2]:sky.top)-20,x=(p?p.x:c)-g[0]*k-34;parts.push({id:'barlineSingle',x,y:top-g[2]*k,k,r:'b'});barT=top-(g[2]-g[1])*k}
+  let barT=1e9,barX=0;if(e.bl){const g=NEUMES.barlineSingle,k=.62,p=parts.find(p=>p.id===e.o),top=(p?p.y+NEUMES[e.o][2]:sky.top)-20,x=(p?p.x:c)-g[0]*k-34;parts.push({id:'barlineSingle',x,y:top-g[2]*k,k,r:'b'});barT=top-(g[2]-g[1])*k;barX=x+g[0]*k}
   let nt=Math.min(sky.top,barT),lo=sky.bot;const im=e.mv?.i||[0,0];
   // over a tall sign, or over a stack of signs, the number of the measure and the ison stand beside the height where there is room, and not on top
-  let ix=0,iy=nt-46,fx=0,fy=nt-46;const tall=/Ypsili/.test(e.g)||nt<-300;if(tall&&(e.iso||e.r)){const Q=[];for(const p of parts)for(const[a,b]of outline(NEUMES[p.id][3]))Q.push([a*(p.k||1)+p.x,b*(p.k||1)+p.y]);
+  let ix=0,iy=nt-46,fx=0,fy=nt-46;const tall=/Ypsili/.test(e.g)||nt<-300||e.bl&&e.r;if(tall&&(e.iso||e.r)){const Q=[];for(const p of parts)for(const[a,b]of outline(NEUMES[p.id][3]))Q.push([a*(p.k||1)+p.x,b*(p.k||1)+p.y]);
     const beside=(t,from,left,hi=190)=>{const hw=Math.max(textW(t,235)/2+10,hi>190?78:0),x0=Math.min(hw-45,c),x1=Math.max(w-hw+30,c);for(let y=Math.min(from,-86);y>nt-41;y-=20){let b=null;for(let x=x0;x<=x1;x+=8)if((b==null||!left&&Math.abs(x-c)<Math.abs(b-c))&&!Q.some(([u,v])=>u>x-hw-24&&u<x+hw+24&&v>y-hi&&v<y+26))b=x;if(b!=null){for(let u=b-hw;u<=b+hw;u+=12)Q.push([u,y],[u,y-85],[u,y-165],[u,y-hi+25]);return[b-c,y]}}return null};
     if(e.r&&!e.bl){const q=beside(e.r,-60,true,e.ra?270:190);if(q)[fx,fy]=q}
+    // a measure that begins inside the sign: its number goes after the barline, over the part that opens the measure
+    if(e.r&&e.bl){const hw=Math.max(textW(e.r,235)/2+10,e.ra?78:0),x=barX+hw+22,t=Math.min(-60,...Q.filter(([u])=>u>x-hw-14&&u<x+hw+14).map(q=>q[1]));fx=x-c;fy=t-26;for(let u=x-hw;u<=x+hw;u+=12)Q.push([u,fy],[u,fy-85],[u,fy-165])}
     if(e.iso){const q=beside(e.iso,/Ypsili/.test(e.g)?NEUMES[e.g][1]+165:-60,false);if(q)[ix,iy]=q}}
   iy+=im[1];
   // signs moved by hand: only they move, everything around them stays
