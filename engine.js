@@ -62,6 +62,9 @@ function carry(out,base){const N=out.filter(e=>!e.rest);for(let i=0;i<N.length;i
     if(go&&above){while(k<N.length&&N[k].p===p-1)k++;if(N[k]?.p===p){while(k<N.length&&N[k].p===p)k++;back=N[k]?.p>p}else back=N[k]?.p>p}
     if(go&&!back&&(d===6||above)){const down=d===6?4:3,m0=N[i].m-(N[i].alt||0);if((N[i].alt||0)<=0){for(let k=i;k<=j;k++)N[k].m=Math.min(N[k].m,m0-down);const top=pv?.p===p+1?pv.m:m0+4;N[i].g0=above?(d===6?top:m0+(top-m0)*.45):N[i].alt?undefined:m0}}
     i=j}}
+/** the soft chromatic genus: Βου, Πα and back to Βου, without touching Νη. Πα is no step of its own there: Βου leans down and comes back, so Πα stays near, with a sharp */
+function lean(out){const N=out.filter(e=>!e.rest);for(let i=1;i<N.length;i++){if(!N[i].sg)continue;const p=N[i].p;let j=i;while(j+1<N.length&&N[j+1].p===p)j++;
+    if(N[i-1].p===p+1&&N[j+1]?.p===p+1&&!N.slice(i,j+1).some(e=>e.alt||!e.sg)){for(let k=i;k<=j;k++)N[k].m+=6;N[i].g0=N[i-1].m}i=j}}
 /** the way of a carried note: `early` takes most of the road at once and then leans slowly on its place; the other holds at first and slides faster towards the end */
 const arc=(u,early)=>early?Math.log10(1+9*u):(10**u-1)/9;
 /** every sounding note: item, step, height in moria over the middle Νη, beats, and the ison under it */
@@ -75,10 +78,10 @@ function timeline(doc){const m=modeOf(doc),out=[],W=walk(doc),HALF=SHARE.gorgonA
     if(run)F[0]=HALF;if(hold&&L)F[0]=HALF;if(sh)F[e.o2?0:two||e.g==='oligonKentimata'||e.g==='oligonKentimataAbove'?L:0]=sh;if(e.o2&&SHARE[e.o2])F[L]=SHARE[e.o2];
     const hd=held(doc.items,i),own=e.a?(/^diesis/.test(e.a)?1:-1)*(+e.a.slice(-1)||6):0,ext=(e.t?1:0)+(DOTS[e.d]||0)+hold+(e.s==='koronis'?1:0);
     S.forEach((d,j)=>{M+=dist(p,p+d,st);p+=d;let alt=j===L?own:0;if(!alt&&!d){for(let k=out.length-1;k>=0;k--)if(!out[k].rest){if(out[k].p===p)alt=out[k].alt||0;break}}   // a sign holds while the note is repeated
-      push({i,j,p,alt,tie:j>0||hd,dg:st.g==='dia'&&!st.c?mod(p+(st.s||0),7)===6&&p+(st.s||0)<0?-1:mod(p+(st.s||0),7):-1,m:M+alt,br:j===L&&e.s==='stavros'?1:0},F[j],j===L?ext:0)});
+      push({i,j,p,alt,tie:j>0||hd,dg:st.g==='dia'&&!st.c?mod(p+(st.s||0),7)===6&&p+(st.s||0)<0?-1:mod(p+(st.s||0),7):-1,sg:st.g==='soft'&&!st.c&&mod(p-st.r,7)===4?1:0,m:M+alt,br:j===L&&e.s==='stavros'?1:0},F[j],j===L?ext:0)});
     if(e.f){const at=/unningElafron$/.test(e.g)?p+1:e.fp==='d'&&/Kentimata$/.test(e.g)?p-1:p;st=afterFthora(e.f,at,st)}
     const is=isonAt(doc,i,W);for(let k=out.length-1;k>=0&&out[k].i===i;k--)out[k].iso=is.follow?null:is.notes.map(n=>M+dist(p,n,st))});
-  if(doc.set?.zo??1)carry(out,mod(m.p,7));let t=0;for(const e of out){e.at=t;t+=e.dur}return out}
+  if(doc.set?.zo??1){carry(out,mod(m.p,7));lean(out)}let t=0;for(const e of out){e.at=t;t+=e.dur}return out}
 /** beats between the barlines around item i */
 function measureAt(doc,i,TL=timeline(doc)){const I=doc.items,wall=e=>e.k==='bar'||e.k==='am'||e.k==='tx'||(e.k==='br'&&e.p);let a=i,b=i;while(a>0&&!wall(I[a-1]))a--;while(b<I.length-1&&!wall(I[b+1]))b++;
   // a barline over a sign cuts it after its first note
