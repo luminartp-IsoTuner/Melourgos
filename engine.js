@@ -375,7 +375,7 @@ function layout(doc,opt={}){
     // a last page with one line only: try to bring it back by closing the lines a little
     if(!opt.lk&&(pages[pages.length-1].rows||[]).length<2){const L=layout(doc,{...opt,lk:.45});if(L.pages.length<pages.length)return L}
     // full pages end at the same height
-    for(const p of pages.slice(0,-1)){const R=p.rows||[],k=R.length-1;if(k<1)continue;const add=Math.min(4.5,Math.max(0,(ph-mg-p.end)/k));R.forEach((a,i)=>{for(let n=a;n<(R[i+1]??p.ops.length);n++){const o=p.ops[n];o.y+=add*i;if(o.y0!=null)o.y0+=add*i}})}}
+    for(const p of pages.slice(0,-1)){const R=p.rows||[],k=R.length-1;if(k<1)continue;const add=Math.min(.5,Math.max(0,(ph-mg-p.end)/k));R.forEach((a,i)=>{for(let n=a;n<(R[i+1]??p.ops.length);n++){const o=p.ops[n];o.y+=add*i;if(o.y0!=null)o.y0+=add*i}})}}
   if(paged&&S.hd)pages.slice(1).forEach(p=>head(p,S.hd,W,mg,S.pn==='tm'||S.pn==='tl'?'r':S.pn?.[0]==='t'?'l':'m'));
   if(paged&&S.pn!=='no'&&(S.pn||pages.length>1))pages.forEach((p,i)=>{const n=i+(S.pn0||1),s=String(n),w=textW(s,3.6),[v,a]=S.pn in PNUM&&S.pn?S.pn:'bm',side=a==='o'?(n%2?'r':'l'):a;p.ops.push({t:'x',s,x:side==='r'?W-mg-w:side==='l'?mg:W/2-w/2,y:v==='t'?mg*.62:ph-mg*.5,z:3.6})});
   return{pages,S,st}}
