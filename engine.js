@@ -197,7 +197,7 @@ const footOf=(b,a=-1e9,z=1e9)=>b.parts.reduce((m,p)=>{const g=NEUMES[p.id];retur
 const ahead=(I,i)=>{const e=I[i];if(e.x!=='omalon')return false;if(e.xp)return e.xp==='n';let j=i+1;while(j<I.length&&I[j].k!=='n'){if(I[j].k!=='m')return false;j++}return j===i+1&&held(I,j)};
 /* ---------- page layout: everything in mm, the same for screen and PDF ---------- */
 const PAPER={A4:[210,297,16],A5:[148,210,11]};
-const DEF={size:100,lyr:100,gap:100,line:100,bold:0,slant:0,paper:'A4',cont:1,tones:0,hints:1,tit:100,inz:100,ft:'didot',fl:'didot',ini:'',orn:'',sg:'typo',pn:'',pn0:1,neat:0,zo:1,lb:0,li:0,ld:100,isz:100,isb:22,isd:100,msz:100,amz:100,ot:'',oe:'',otz:100,oz:100,oez:100,cd:'',tb:0,ti:0,hd:'',ch:'',cm:'',cf:'',ci:'',cx:'',co:'',ca:'',ct:'',cz:'',np:0,nt:0,tp:0,pt:0,mt:0,fr:0};
+const DEF={size:100,lyr:100,gap:100,line:100,bold:0,slant:0,paper:'A4',cont:1,tones:0,hints:1,tit:100,inz:100,ft:'didot',fl:'didot',ini:'',orn:'',sg:'typo',pn:'',pn0:1,neat:0,zo:1,lb:0,li:0,ld:100,isz:100,isb:22,isd:100,msz:100,amz:100,ot:'',oe:'',otz:100,oz:100,oez:100,cd:'',tb:0,ti:0,hd:'',ch:'',cm:'',cf:'',ci:'',cx:'',co:'',ca:'',ct:'',cn:'',cz:'',np:0,nt:0,tp:0,pt:0,mt:0,fr:0};
 /* hands: the same signs in another writing */
 const HANDS={typo:{n:'Τυπογραφική'},'':{n:'Βασική',L:NEUMES},agio:{n:'Αγιορείτικη'},cheir:{n:'Χειρόγραφη'},lepti:{n:'Λεπτή'},kalami:{n:'Καλάμι'},palaia:{n:'Παλαιά έντυπα'},strongyli:{n:'Στρογγυλή'}};
 function SIGNS(n,L){HANDS[n].L=L}
@@ -409,7 +409,10 @@ async function writePDF(segs,title,marks=[]){const U=72/25.4,objs=[],enc=new Tex
     if(p.links)links.push([kids.length,p]);kids.push(add(`<</Type/Page/Parent 2 0 R/MediaBox[0 0 ${num(p.w*U)} ${num(p.h*U)}]/Contents ${c} 0 R/Resources<</XObject<<${res}>>>>>>`))}}
   const hexOf=s=>'FEFF'+[...Array(s.length)].map((_,i)=>s.charCodeAt(i).toString(16).padStart(4,'0')).join('').toUpperCase();
   for(const[k,p]of links){const A=p.links.filter(l=>kids[l.to]).map(l=>`<</Type/Annot/Subtype/Link/Border[0 0 0]/Rect[${num(l.x*U)} ${num((p.h-l.y-l.h)*U)} ${num((l.x+l.w)*U)} ${num((p.h-l.y)*U)}]/Dest[${kids[l.to]} 0 R/Fit]>>`).join('');objs[kids[k]-1]=objs[kids[k]-1].replace(/>>$/,`/Annots[${A}]>>`)}
-  let ol='';if(marks.length){const root=objs.length+1;add(`<</Type/Outlines/First ${root+1} 0 R/Last ${root+marks.length} 0 R/Count ${marks.length}>>`);marks.forEach(([t,k],i)=>add(`<</Title<${hexOf(t)}>/Parent ${root} 0 R/Dest[${kids[k]} 0 R/Fit]${i?`/Prev ${root+i} 0 R`:''}${i<marks.length-1?`/Next ${root+i+2} 0 R`:''}>>`));ol=`/Outlines ${root} 0 R/PageMode/UseOutlines`}
+  // the bookmarks: when the book has parts, the pieces stand folded under the part they belong to
+  let ol='';if(marks.length){const root=objs.length+1,parts=marks.some(m=>m[2]),up=[],kid=marks.map(()=>[]),top=[];let cur=-1;marks.forEach((m,i)=>{if(m[2]||cur<0||!parts){if(m[2])cur=i;up.push(-1);top.push(i)}else{up.push(cur);kid[cur].push(i)}});
+    const at=i=>`${root+1+i} 0 R`;add(`<</Type/Outlines/First ${at(top[0])}/Last ${at(top[top.length-1])}/Count ${top.length}>>`);
+    marks.forEach(([t,k],i)=>{const f=up[i]<0?top:kid[up[i]],q=f.indexOf(i),c=kid[i];add(`<</Title<${hexOf(t)}>/Parent ${up[i]<0?root:root+1+up[i]} 0 R/Dest[${kids[k]} 0 R/Fit]${q?`/Prev ${at(f[q-1])}`:''}${q<f.length-1?`/Next ${at(f[q+1])}`:''}${c.length?`/First ${at(c[0])}/Last ${at(c[c.length-1])}/Count -${c.length}`:''}>>`)});ol=`/Outlines ${root} 0 R/PageMode/UseOutlines`}
   objs[0]=`<</Type/Catalog/Pages 2 0 R${ol}>>`;objs[1]=`<</Type/Pages/Count ${kids.length}/Kids[${kids.map(k=>k+' 0 R').join(' ')}]>>`;
   const info=add(`<</Title<${hexOf(title)}>/Producer(IsoTuner)>>`);
   const out=[];let len=0;const w=v=>{const b=typeof v==='string'?enc.encode(v):v;out.push(b);len+=b.length};const off=[];w('%PDF-1.5\n%\u00e2\u00e3\n');
@@ -476,7 +479,7 @@ async function makeBook(bk,docs,ref){
   const Z=4.8*Math.max(.8,k),LH=Z*(docs.some(d=>d.set?.pt)?1.57:1.75),y1=mg+22*k,per=Math.max(1,Math.floor((H-mg-6-y1)/LH)),inP=docs.some(d=>d.set?.pt),inT=d=>inP?!!(d.set?.pt||d.set?.mt):!(bk.tab&&d.set?.nt),nT=bk.toc?Math.ceil(docs.filter(inT).length/per):0,T=[];for(let i=0;i<nT;i++){const p=pageOf();p.links=[];if(!i)mid(p,'Περιεχόμενα',9*k,mg+9*k);T.push(p);front.push(p)}
   if(!bk.tab&&front.length%2&&(bk.cover||nT))front.push(pageOf());
   segs.push({pages:front,S:plainS,NE:NEUMES});let n=front.length;const marks=[];
-  const place={},toc=T.length?front.indexOf(T[0]):-1,num1=(p,d,i)=>{if(bk.tab&&toc>=0){const s='Περιεχόμενα',w=textW(s,3.8);p.ops.push({t:'x',s,x:mg,y:H-mg*.5,z:3.8,c:'#1c4f8f'});(p.links??=[]).push({x:mg-3,y:H-mg*.5-6,w:w+8,h:10,to:toc})}for(const a of p.at||[])place[a]??=n;const no=n+1,s=String(no),w=textW(s,3.6),odd=bk.tab||no%2;p.ops.push({t:'x',s,x:bk.pn==='m'?W/2-w/2:odd?W-mg-w:mg,y:H-mg*.5,z:3.6});if(bk.hd&&i)head(p,odd?(d.title||bk.title||''):(part||bk.title||d.title||''),W,mg,odd?'r':'l');n++};let last=null,part='';const seen=new Set;
+  const place={},toc=T.length?front.indexOf(T[0]):-1,num1=(p,d,i)=>{if(bk.tab&&toc>=0){const s='Περιεχόμενα',w=textW(s,3.8);p.ops.push({t:'x',s,x:mg,y:H-mg*.5,z:3.8,c:'#1c4f8f'});(p.links??=[]).push({x:mg-3,y:H-mg*.5-6,w:w+8,h:10,to:toc})}for(const a of p.at||[])place[a]??=n;const no=n+1,s=String(no),w=textW(s,3.6),odd=bk.tab||no%2;p.ops.push({t:'x',s,x:bk.pn==='m'?W/2-w/2:odd?W-mg-w:mg,y:H-mg*.5,z:3.6});if(bk.hd&&i)head(p,odd?(d.set?.cn||d.title||bk.title||''):(part||bk.title||d.title||''),W,mg,odd?'r':'l');n++};let last=null,part='';const seen=new Set;
   for(const d of docs){const list=inT(d)&&!(inP&&seen.has(d.id));seen.add(d.id);
     // a part of the book opens on a right-hand page of its own
     if(d.set?.pt){part=d.title||'';if(!bk.tab&&n%2){segs.push({pages:[pageOf()],S:plainS,NE:NEUMES});n++}const p=pageOf();if(list)marks.push([part,n,1]);place[d.id]??=n;partPage(p,d,W,H,bk);segs.push({pages:[p],S:plainS,NE:NEUMES});n++;last=null;continue}
@@ -484,7 +487,7 @@ async function makeBook(bk,docs,ref){
     // one after the other: a score begins under the last one, when there is room for its title and two lines at least
     let from=0;if(bk.fl&&last?.end&&!doc.set.np&&!(bk.tab&&doc.set.tp)){const y=last.end+9*k;if(H-mg-y>(d.items.length>40?62:44)*k)from=y}
     let L=layout(doc,from?{from,ref}:{ref});if(from&&!L.pages[0].ops.length){from=0;L=layout(doc,{ref})}
-    const P=L.pages;if(from){const p=P.shift();(last.more??=[]).push({ops:p.ops,S:L.S,NE:NEUMES});if(p.to)(last.to??=[]).push(...p.to);last.end=p.end;for(const a of p.at||[])place[a]??=n-1;if(list)marks.push([d.title||'Χωρίς τίτλο',n-1]);place[d.id]??=n-1}else{if(list)marks.push([d.title||'Χωρίς τίτλο',n]);place[d.id]??=n}
+    const P=L.pages;if(from){const p=P.shift();(last.more??=[]).push({ops:p.ops,S:L.S,NE:NEUMES});if(p.to)(last.to??=[]).push(...p.to);last.end=p.end;for(const a of p.at||[])place[a]??=n-1;if(list)marks.push([d.set?.cn||d.title||'Χωρίς τίτλο',n-1]);place[d.id]??=n-1}else{if(list)marks.push([d.set?.cn||d.title||'Χωρίς τίτλο',n]);place[d.id]??=n}
     P.forEach((p,i)=>num1(p,d,i+(from?1:0)));if(P.length){segs.push({pages:P,S:L.S,NE:NEUMES});last=P[P.length-1]}}
   // words that lead to another score of the book
   for(const g of segs)for(const p of g.pages)for(const t of p.to||[])if(t.id in place)(p.links??=[]).push({x:t.x,y:t.y,w:t.w,h:t.h,to:place[t.id]});

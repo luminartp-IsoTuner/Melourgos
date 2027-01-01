@@ -28,7 +28,7 @@ async function pageChars(page){const ol=await page.getOperatorList(),O=pdfjsLib.
   out.img=ol.fnArray.some(f=>f===O.paintImageXObject||f===O.paintImageMaskXObject||f===O.paintInlineImageXObject||f===O.paintJpegXObject);return out}
 const HEADMODE=c=>{const h=(...k)=>k.some(q=>c.includes(q));if(h('28','35'))return h('7d')?'vz':'vg';if(h('25'))return'leg';
   if(h('7e')||(h('76')&&h('60')))return h('36','34','24')?'p4':h('37','31','21')?'p1':h('38','32','40','2a','5f','3d')?(h('5d','3d')?'p2v':'p2'):null;
-  if(h('2a','29','32','40')||(h('38')&&h('30')))return h('5d','3d')?'m2v':'m2';if(h('39','33','23'))return'm3';if(h('37','26','31','21'))return h('7b')?'m1k':'m1';
+  if(h('29'))return'm3n';if(h('2a','32','40')||(h('38')&&h('30')))return h('5d','3d')?'m2v':'m2';if(h('39','33','23'))return'm3';if(h('37','26','31','21'))return h('7b')?'m1k':'m1';
   if(h('36','5e','34','24'))return h('5b')?'m4pa':h('5d')?'m4':'m4p';return null};
 const SYMTEMPO={'46':'t3','66':'t3','4a':'t6','6a':'t6','4c':'t5','6c':'t5','64':'t2'};
 // characters that stand for a pair of letters or a sign: ου, στ, γορθμικόν, πελαστικόν
@@ -41,7 +41,8 @@ function readPage(C,unk){const has=(o,c)=>Array.isArray(o)?o.includes(c):!!o&&c 
       for(const c of L){if(c.z>=22){at.get(Qs[0]).push(c);continue}if(Qs.length>1&&c.x!=null&&!c.with){const run=[c];for(const d of L.slice(L.indexOf(c)+1)){const e=run[run.length-1];if(d.x==null||d.z>=22||d.x-(e.x+(e.w||0))>c.z*.22)break;d.with=1;run.push(d)}const m=(c.x+run[run.length-1].x+(run[run.length-1].w||0))/2;last=Qs.reduce((a,b)=>Math.abs((b.x0+b.x1)/2-m)<Math.abs((a.x0+a.x1)/2-m)?b:a)}at.get(last).push(c)}
       for(const[q,l]of at){const t=l.map(c=>c.u.trim()).join('').replace(/^ς(?=\p{L})/u,'στ');if(t)q.ly=((q.ly||'')+t).replace(/[αβ][΄'’´ʹ]?χορ[όο]ς|χορ[όο]ς/u,'');const big=l.find(c=>c.z>=22);if(big){q.ini=1;tint('ca',big.co)}}}
     grp={s:[],l:[]}};
-  for(const c of C){const o=c.u.codePointAt(0)||32;if(c.f==='MK2015'){if(c.u.includes('_')){marks++;end()}else if(PAIRCH[c.u]){const u=PAIRCH[c.u];grp.l.push({...c,u});spec.push({...c,u})}continue}
+  // the last group of a line may be left open: the next line never belongs to it
+  for(const c of C){if(c.u.trim()&&c.z>5){const g=grp.s.find(quant);if(g&&c.y-g.y>36)end()}const o=c.u.codePointAt(0)||32;if(c.f==='MK2015'){if(c.u.includes('_')){marks++;end()}else if(PAIRCH[c.u]){const u=PAIRCH[c.u];grp.l.push({...c,u});spec.push({...c,u})}continue}
     if(c.f.startsWith('MKXronos')){const t=SYMTEMPO[(o&255).toString(16)];if(t)tempo.push({id:t,x:c.x+SYMDX(c),y:c.y});continue}
     if(SYMKEYS[c.f]){if(o===32||c.b===32)continue;const h=c.b.toString(16).padStart(2,'0'),b=SYMINK[c.f]?.[h]||[0,0],g={f:c.f,c:h,y:c.y,x0:c.x+b[0]*c.z,x1:c.x+b[1]*c.z};g.co=c.co;sig.push(g);grp.s.push(g);continue}
     if(!c.u.trim())continue;if(/^MK/.test(c.f)){unk.n++;continue}text.push(c);if(c.z>=9.5&&/\p{L}|[,.;·:!’']/u.test(c.u))grp.l.push(c)}
@@ -49,20 +50,21 @@ function readPage(C,unk){const has=(o,c)=>Array.isArray(o)?o.includes(c):!!o&&c 
   /* 2. lines of music */
   const Q=sig.filter(quant).sort((a,b)=>a.y-b.y),ys=[];for(const g of Q){const l=ys[ys.length-1];if(!l||g.y-l[l.length-1]>14)ys.push([g.y]);else l.push(g.y)}
   const L=ys.map(v=>v.reduce((a,b)=>a+b)/v.length);if(!L.length)return{lines:[],heads:[],text};
+  // a martyria that did not fit stands alone on a line of its own
+  const isM=g=>['L','S','dots','prime'].some(k=>has(K(g)[k],g.c));{const hd=sig.filter(g=>has(K(g).head,g.c)).map(g=>g.y),al=[];for(const g of sig)if(has(K(g).L,g.c)&&L.every(y=>Math.abs(y-g.y)>24)&&hd.every(y=>Math.abs(y-g.y)>16)&&al.every(y=>Math.abs(y-g.y)>12))al.push(g.y-2);if(al.length){L.push(...al);L.sort((a,b)=>a-b)}}
   const ln=y=>L.reduce((b,v,i)=>Math.abs(v-y)<Math.abs(L[b]-y)?i:b,0),I=L.map(()=>[]);
   for(const g of Q){const A=K(g).Q[g.c].split('+'),P=K(g).plus?.[g.c],w=(g.x1-g.x0)/A.length;A.forEach((n,i)=>{const x0=g.x0+w*i,x1=x0+w;I[ln(g.y)].push({k:'n',g:n,ly:i?undefined:g.ly,ini:i?undefined:g.ini,x0,x1,c:(x0+x1)/2,...(i?{}:P),...(P?.o?{ox:(x0+x1)/2,gp:'u'}:{})})})}
   /* 3. martyries */
-  const isM=g=>['L','S','dots','prime'].some(k=>has(K(g)[k],g.c));
   L.forEach((y,i)=>{let m=null;for(const g of sig.filter(g=>isM(g)&&ln(g.y)===i&&Math.abs(y-g.y)<20).sort((a,b)=>a.x0-b.x0)){if(m&&g.x0-m.x1<5)m.x1=Math.max(m.x1,g.x1);else I[i].push(m={k:'m',q:{},x0:g.x0,x1:g.x1});const k=K(g);if(has(k.L,g.c))m.q.p=k.L[g.c];if(has(k.S,g.c))m.q.s=k.S[g.c];if(has(k.dots,g.c))m.q.d=1;if(has(k.prime,g.c))m.q.r=1}
     I[i]=I[i].filter(e=>{if(e.k!=='m')return true;const q=e.q;delete e.q;e.c=(e.x0+e.x1)/2;if(q.p==null)return false;if(q.s)e.s=q.d?({D:'DD',A:'AD',HP:'SD'}[q.s]||q.s):q.s;e.p=q.p+(q.r&&q.p<6?7:0);return true})});
   /* 4. everything small goes to the sign on which it is printed */
-  const near=(A,x)=>A.reduce((b,e)=>{const d=e=>[Math.max(0,e.x0-x,x-e.x1),Math.abs(e.c-x)],p=d(b),q=d(e);return q[0]<p[0]||(q[0]===p[0]&&q[1]<p[1])?e:b});
+  const near=(A,x)=>!A.length?{}:A.reduce((b,e)=>{const d=e=>[Math.max(0,e.x0-x,x-e.x1),Math.abs(e.c-x)],p=d(b),q=d(e);return q[0]<p[0]||(q[0]===p[0]&&q[1]<p[1])?e:b});
   const heads=[];
   for(const g of sig){const k=K(g),c=g.c,i=ln(g.y),cx=(g.x0+g.x1)/2;if(Math.abs(L[i]-g.y)<20&&!(g.f==='BZIson'&&has(k.head,c)))tint(isM(g)?'cm':has(k.f,c)||has(k.a,c)?'cf':has(k.iso,c)?'ci':has(k.o,c)?'co':has(k.x,c)?'cx':'none',g.co);else if(has(k.head,c))tint('ch',g.co);if(has(k.head,c)&&!(c==='76'&&Math.abs(L[i]-g.y)<20)){let h=heads.find(h=>Math.abs(h.y-g.y)<12);if(!h)heads.push(h={y:g.y,c:[]});h.c.push(c);continue}
     if(Math.abs(L[i]-g.y)>20)continue;const N=I[i].filter(e=>e.k==='n');
     if(has(k.bar,c)){I[i].push({k:'bar',id:k.bar[c],c:cx});continue}if(c==='27'&&g.f==='BZFthores'){I[i].push({k:'rest',id:'stavros',c:cx});continue}if(has(k.rest,c)){I[i].push({k:'rest',id:k.rest[c],c:k.rest[c]==='breath'?g.x0+6:cx});continue}
     if(has(k.v,c)){const r=N.filter(e=>e.x0>=g.x0);if(r.length)r.reduce((a,b)=>b.x0<a.x0?b:a).v=1;continue}
-    if(has(k.Q,c)&&k.Q[c]==='KENTIMA'){const e=N.reduce((a,b)=>Math.abs(b.x1-g.x0)<Math.abs(a.x1-g.x0)?b:a);e.g={oligon:'oligonKentimaMiddle',oligonKentimataAbove:'oligonKentimaMiddleKentimata',oligonYpsiliLeftKentimata:'oligonYpsiliLeftKentimataKentima'}[e.g]||e.g;continue}
+    if(has(k.Q,c)&&k.Q[c]==='KENTIMA'&&N.length){const e=N.reduce((a,b)=>Math.abs(b.x1-g.x0)<Math.abs(a.x1-g.x0)?b:a);e.g={oligon:'oligonKentimaMiddle',oligonKentimataAbove:'oligonKentimaMiddleKentimata',oligonYpsiliLeftKentimata:'oligonYpsiliLeftKentimataKentima'}[e.g]||e.g;continue}
     let hit=has(k.Q,c)||isM(g);
     for(const a of'xdtoasf'){if(!has(k[a],c))continue;hit=true;const v=k[a][c],e=v==='heteron'?near(N,g.x0+2):a==='f'?near(I[i].filter(z=>z.k==='n'||z.k==='m'),cx):(v==='omalon'||v==='antikenoma')&&c!=='7a'?near(N,g.x0+4):near(N,cx);if(a==='o'&&e.o&&TWO.test(e.g)){if(cx>e.ox)e.o2=v;else{e.o2=e.o;e.o=v}e.gp='u';continue}if(a==='o')e.ox=cx;e[a]=v;if(v==='omalon')e.xp=(g.x0+g.x1)/2>e.x1-(e.x1-e.x0)*.18?'n':'c';
       if(a==='o')e.gp=has(k.down,c)?'d':'u';if(a==='t')e.tp=c==='49'||c==='91'?'d':'u';if(a==='f'&&e.k==='n'&&has(k.fdown,c))e.fp='d';if(a==='a'&&has(k.adown,c))e.ap='d'}
